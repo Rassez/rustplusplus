@@ -43,7 +43,9 @@
 
 ![Setup Discord Bot scopes Image](images/bot_setup/scopes_bot_setup.png)
 
-12. Under `BOT PERMISSIONS` select `Administrator`.
+12. Under `BOT PERMISSIONS` select `Manage Channels`, `View Channels`, `Send Messages`, `Embed Links`, `Attach Files`, `Read Message History`, `Manage Messages`, `Change Nickname`, `Connect` and `Speak` (Administrator is not needed). `Manage Channels` is required on the server level so the bot can create (and recreate) its `rustplusplus` category and channels.
+
+    By default the bot only sets permissions on channels it creates (read-only for `@everyone`, commands and teamchat writable) and never changes them afterwards: set who can see and write in the `rustplusplus` category yourself (e.g. allow `Send Messages` in the commands and teamchat channels). To let the bot manage them (needed for `/role` and `/blacklist`), set `RPP_MANAGE_CHANNEL_PERMISSIONS=true` and also give it `Manage Roles` (`Manage Permissions` on the category).
 
 ![Setup Discord Bot bot permissions Image](images/bot_setup/bot_permissions_bot_setup.png)
 

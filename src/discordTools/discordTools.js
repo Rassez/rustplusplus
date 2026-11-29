@@ -185,22 +185,41 @@ module.exports = {
         const guild = module.exports.getGuild(guildId);
 
         if (guild) {
-            try {
-                return await guild.channels.create({
-                    name: name,
-                    type: Discord.ChannelType.GuildCategory,
-                    permissionOverwrites: [{
-                        id: guild.roles.everyone.id,
-                        deny: [Discord.PermissionFlagsBits.SendMessages]
-                    }]
-                });
-            }
-            catch (e) {
-                Client.client.log(Client.client.intlGet(null, 'errorCap'),
-                    Client.client.intlGet(null, 'couldNotCreateCategory', { name: name }), 'error');
-            }
+            /* Read-only for @everyone by default, only set at creation so manual changes are never overwritten.
+               The bot's own overwrite keeps it from locking itself out (it has no Administrator) */
+            const PermissionHandler = require('../handlers/permissionHandler.js'); /* Lazy, circular require */
+            const channel = await module.exports.createChannel(guild, {
+                name: name,
+                type: Discord.ChannelType.GuildCategory
+            }, [
+                { id: guild.roles.everyone.id, deny: [Discord.PermissionFlagsBits.SendMessages] },
+                PermissionHandler.getBotPermissions(guild)
+            ]);
+            if (channel) return channel;
+
+            Client.client.log(Client.client.intlGet(null, 'errorCap'),
+                Client.client.intlGet(null, 'couldNotCreateCategory', { name: name }), 'error');
         }
         return undefined;
+    },
+
+    /* Create with the given overwrites, if not allowed (missing permissions) create without them */
+    createChannel: async function (guild, options, permissionOverwrites) {
+        if (permissionOverwrites) {
+            try {
+                return await guild.channels.create({ ...options, permissionOverwrites: permissionOverwrites });
+            }
+            catch (e) {
+                /* Fall through and create without overwrites */
+            }
+        }
+        try {
+            return await guild.channels.create(options);
+        }
+        catch (e) {
+            Client.client.log(Client.client.intlGet(null, 'errorCap'), `${options.name}: ${e.message}`, 'error');
+            return undefined;
+        }
     },
 
     removeCategory: async function (guildId, categoryId) {
@@ -217,24 +236,35 @@ module.exports = {
         return true;
     },
 
-    addTextChannel: async function (guildId, name) {
+    addTextChannel: async function (guildId, name, parentId = null, permissionWrite = false) {
         const guild = module.exports.getGuild(guildId);
 
         if (guild) {
-            try {
-                return await guild.channels.create({
-                    name: name,
-                    type: Discord.ChannelType.GuildText,
-                    permissionOverwrites: [{
-                        id: guild.roles.everyone.id,
-                        deny: [Discord.PermissionFlagsBits.SendMessages]
-                    }],
-                });
+            /* Without overwrites the channel syncs with the category. Writable channels copy the
+               category's overwrites and allow @everyone to send, so the category's visibility still applies */
+            let overwrites = undefined;
+            const parent = parentId ? guild.channels.cache.get(parentId) : undefined;
+            if (permissionWrite) {
+                const send = Discord.PermissionFlagsBits.SendMessages;
+                overwrites = parent ? parent.permissionOverwrites.cache.map(o => ({
+                    id: o.id, type: o.type, allow: o.allow.bitfield, deny: o.deny.bitfield
+                })) : [];
+                let everyone = overwrites.find(o => o.id === guild.roles.everyone.id);
+                if (!everyone) overwrites.push(everyone = { id: guild.roles.everyone.id, allow: 0n, deny: 0n });
+                everyone.allow = BigInt(everyone.allow) | send;
+                everyone.deny = BigInt(everyone.deny) & ~send;
             }
-            catch (e) {
-                Client.client.log(Client.client.intlGet(null, 'errorCap'),
-                    Client.client.intlGet(null, 'couldNotCreateTextChannel', { name: name }), 'error');
-            }
+
+            /* Creating inside the category lets category-level Manage Channels be enough */
+            const channel = await module.exports.createChannel(guild, {
+                name: name,
+                type: Discord.ChannelType.GuildText,
+                parent: parentId
+            }, overwrites);
+            if (channel) return channel;
+
+            Client.client.log(Client.client.intlGet(null, 'errorCap'),
+                Client.client.intlGet(null, 'couldNotCreateTextChannel', { name: name }), 'error');
         }
         return undefined;
     },

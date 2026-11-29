@@ -20,9 +20,17 @@
 
 const Discord = require('discord.js');
 
+const Config = require('../../config');
+
 const DiscordTools = require('../discordTools/discordTools.js');
 
 module.exports = {
+    /* All channel permission changes go through here so they can be turned off in config */
+    setOverwrites: async function (channel, perms) {
+        if (!Config.discord.manageChannelPermissions) return;
+        await channel.permissionOverwrites.set(perms);
+    },
+
     getPermissionsReset: function (client, guild, permissionWrite = false) {
         const instance = client.getInstance(guild.id);
 
@@ -67,7 +75,39 @@ module.exports = {
             });
         }
 
+        perms.push(module.exports.getBotPermissions(guild));
+
         return perms;
+    },
+
+    /* Without Administrator the bot would lock itself out when @everyone is denied ViewChannel */
+    getBotPermissions: function (guild) {
+        return {
+            id: guild.members.me.id,
+            allow: [
+                Discord.PermissionFlagsBits.ViewChannel,
+                Discord.PermissionFlagsBits.SendMessages,
+                Discord.PermissionFlagsBits.EmbedLinks,
+                Discord.PermissionFlagsBits.AttachFiles,
+                Discord.PermissionFlagsBits.ReadMessageHistory,
+                Discord.PermissionFlagsBits.ManageMessages
+            ]
+        };
+    },
+
+    /* Add only the bot's own overwrite to an existing channel, leaves all other (manual) overwrites untouched */
+    ensureBotPermissions: async function (channel, guild) {
+        if (!Config.discord.manageChannelPermissions) return;
+        const bot = module.exports.getBotPermissions(guild);
+        /* Already allowed (e.g. via the category), don't add an overwrite that would unsync the channel */
+        if (channel.permissionsFor(guild.members.me).has(bot.allow)) return;
+        try {
+            await channel.permissionOverwrites.edit(bot.id, Object.fromEntries(
+                new Discord.PermissionsBitField(bot.allow).toArray().map(p => [p, true])));
+        }
+        catch (e) {
+            /* Ignore, bot lacks Manage Roles */
+        }
     },
 
     getPermissionsRemoved: function (client, guild) {
@@ -87,6 +127,8 @@ module.exports = {
             deny: [Discord.PermissionFlagsBits.ViewChannel, Discord.PermissionFlagsBits.SendMessages]
         });
 
+        perms.push(module.exports.getBotPermissions(guild));
+
         return perms;
     },
 
@@ -99,7 +141,7 @@ module.exports = {
         if (category) {
             const perms = module.exports.getPermissionsReset(client, guild);
             try {
-                await category.permissionOverwrites.set(perms);
+                await module.exports.setOverwrites(category, perms);
             }
             catch (e) {
                 /* Ignore */
@@ -113,7 +155,7 @@ module.exports = {
             if (channel) {
                 const perms = module.exports.getPermissionsReset(client, guild, writePerm);
                 try {
-                    await channel.permissionOverwrites.set(perms);
+                    await module.exports.setOverwrites(channel, perms);
                 }
                 catch (e) {
                     /* Ignore */
