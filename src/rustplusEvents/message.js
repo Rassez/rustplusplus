@@ -258,8 +258,9 @@ async function updateToolCupboard(rustplus, client, message) {
             await DiscordMessages.sendDecayingNotificationMessage(rustplus.guildId, rustplus.serverId, entityId);
 
             if (server.storageMonitors[entityId].inGame) {
+                const location = server.storageMonitors[entityId].location;
                 rustplus.sendInGameMessage(client.intlGet(rustplus.guildId, 'isDecaying', {
-                    device: server.storageMonitors[entityId].name
+                    device: server.storageMonitors[entityId].name + (location ? ` (${location})` : '')
                 }));
             }
         }
