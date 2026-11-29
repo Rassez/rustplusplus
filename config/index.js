@@ -18,6 +18,9 @@
 
 */
 
+/* Load .env from the project root if present (needs Node 20.12+; Docker uses compose environment instead) */
+try { process.loadEnvFile?.(require('path').join(__dirname, '..', '.env')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+
 module.exports = {
     general: {
         language: process.env.RPP_LANGUAGE || 'en',
