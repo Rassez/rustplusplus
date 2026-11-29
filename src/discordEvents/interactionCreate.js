@@ -19,6 +19,7 @@
 */
 
 const Discord = require('discord.js');
+const CustomId = require('../util/customId.js');
 
 const DiscordEmbeds = require('../discordTools/discordEmbeds');
 
@@ -26,6 +27,8 @@ module.exports = {
     name: 'interactionCreate',
     async execute(client, interaction) {
         const instance = client.getInstance(interaction.guildId);
+
+        if (interaction.customId) interaction.customId = CustomId.expand(interaction.customId);
 
         /* Check so that the interaction comes from valid channels */
         if (!Object.values(instance.channelId).includes(interaction.channelId) && !interaction.isCommand) {

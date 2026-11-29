@@ -19,6 +19,7 @@
 */
 
 const Discord = require('discord.js');
+const CustomId = require('../util/customId.js');
 const Fs = require('fs');
 const Path = require('path');
 
@@ -30,7 +31,7 @@ module.exports = {
     getSelectMenu: function (options = {}) {
         const selectMenu = new Discord.StringSelectMenuBuilder();
 
-        if (options.hasOwnProperty('customId')) selectMenu.setCustomId(options.customId);
+        if (options.hasOwnProperty('customId')) selectMenu.setCustomId(CustomId.compact(options.customId));
         if (options.hasOwnProperty('placeholder')) selectMenu.setPlaceholder(options.placeholder);
         if (options.hasOwnProperty('options')) {
             for (const option of options.options) {

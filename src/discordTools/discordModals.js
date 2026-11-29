@@ -19,6 +19,7 @@
 */
 
 const Discord = require('discord.js');
+const CustomId = require('../util/customId.js');
 
 const Client = require('../../index.ts');
 const TextInput = require('./discordTextInputs.js');
@@ -27,7 +28,7 @@ module.exports = {
     getModal: function (options = {}) {
         const modal = new Discord.ModalBuilder();
 
-        if (options.hasOwnProperty('customId')) modal.setCustomId(options.customId);
+        if (options.hasOwnProperty('customId')) modal.setCustomId(CustomId.compact(options.customId));
         if (options.hasOwnProperty('title')) modal.setTitle(options.title.slice(0, 45));
 
         return modal;
