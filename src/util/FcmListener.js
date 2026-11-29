@@ -170,7 +170,7 @@ module.exports = async (client, guild) => {
                 switch (body.type) {
                     case 'death': {
                         client.log('FCM Host', `GuildID: ${guild.id}, SteamID: ${hoster}, player: death`);
-                        playerDeath(client, guild, title, message, body, discordUserId);
+                        playerDeath(client, guild, title, message, body, discordUserId, hoster);
                     } break;
 
                     default: {
@@ -517,8 +517,13 @@ async function alarmRaidAlarm(client, guild, title, message, body) {
     client.log(client.intlGet(null, 'infoCap'), `${title} ${message}`);
 }
 
-async function playerDeath(client, guild, title, message, body, discordUserId) {
+async function playerDeath(client, guild, title, message, body, discordUserId, steamId) {
     const user = await DiscordTools.getUserById(guild.id, discordUserId);
+
+    /* Death cause only exists in the dead player's own push notification, so share it in team chat */
+    const rustplus = client.rustplusInstances[guild.id];
+    const player = rustplus && rustplus.team ? rustplus.team.getPlayer(steamId) : null;
+    if (player && rustplus.generalSettings.deathNotify) rustplus.sendInGameMessage(`${player.name}: ${title}`);
 
     let png = null;
     if (body.targetId !== '') png = await Scrape.scrapeSteamProfilePicture(client, body.targetId);
