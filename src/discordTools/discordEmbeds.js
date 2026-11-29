@@ -637,6 +637,16 @@ module.exports = {
         });
     },
 
+    getBotLogoSettingEmbed: function (guildId) {
+        const logo = Client.client.getInstance(guildId).generalSettings.botLogo;
+        return module.exports.getEmbed({
+            color: Constants.COLOR_SETTINGS,
+            title: Client.client.intlGet(guildId, 'botLogoSetting'),
+            thumbnail: logo !== '' && isValidUrl(logo) ? logo : 'attachment://settings_logo.png',
+            fields: [{ name: Client.client.intlGet(guildId, 'botLogoUrl'), value: logo !== '' ? logo : '-', inline: true }]
+        });
+    },
+
     getActionInfoEmbed: function (color, str, footer = null, ephemeral = true) {
         return {
             embeds: [module.exports.getEmbed({

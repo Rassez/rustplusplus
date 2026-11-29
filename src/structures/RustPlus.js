@@ -39,6 +39,7 @@ const Map = require('../util/map.js');
 const RustPlusLite = require('../structures/RustPlusLite');
 const RustRelay = require('../util/rustRelay.js');
 const TeamHandler = require('../handlers/teamHandler.js');
+const Utils = require('../util/utils.js');
 const Timer = require('../util/timer.js');
 
 const TOKENS_LIMIT = 24;        /* Per player */
@@ -2042,7 +2043,7 @@ class RustPlus extends RustPlusLib {
         }
 
         const trademark = this.generalSettings.trademark;
-        const trademarkString = (trademark === 'NOT SHOWING') ? '' : `${trademark} | `;
+        const trademarkString = Utils.getTrademarkString(this.generalSettings);
         const messageMaxLength = Constants.MAX_LENGTH_TEAM_MESSAGE - trademarkString.length;
         const leftLength = `...xxx ${Client.client.intlGet(this.guildId, 'more')}.`.length;
 

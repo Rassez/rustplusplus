@@ -47,8 +47,65 @@ module.exports = async (client, guild, forced = false) => {
         instance.firstTime = false;
         client.setInstance(guild.id, instance);
     }
+    else {
+        /* Settings added later: remove the old name/logo setting and add the logo setting without a reset */
+        let exists = false;
+        try {
+            const messages = await channel.messages.fetch({ limit: 100 });
+            for (const message of messages.filter(m => hasComponent(m, 'BotProfileEdit')).values()) {
+                await message.delete();
+            }
+            exists = messages.some(m => hasComponent(m, 'BotLogoEdit'));
+        }
+        catch (e) {
+            exists = true; /* Can't read the channel, don't risk duplicates */
+        }
+        if (!exists) await sendBotLogoMessage(client, guild.id, channel);
+
+        /* The 'bot name' trademark option was removed, keep showing the same name */
+        if (instance.generalSettings.trademark === 'BOT NAME') {
+            instance.generalSettings.trademark = instance.generalSettings.botName || 'rustplusplus';
+            client.setInstance(guild.id, instance);
+        }
+
+        /* Old trademark menus lack the Custom option */
+        await module.exports.refreshTrademarkMenu(client, guild.id);
+    }
 
 };
+
+/* Update the trademark select menu in the settings channel to the current options and value */
+module.exports.refreshTrademarkMenu = async function (client, guildId) {
+    const instance = client.getInstance(guildId);
+    const channel = DiscordTools.getTextChannelById(guildId, instance.channelId.settings);
+    if (!channel) return;
+
+    try {
+        const messages = await channel.messages.fetch({ limit: 100 });
+        const message = messages.find(m => hasComponent(m, 'Trademark'));
+        if (message) {
+            await message.edit({
+                components: [DiscordSelectMenus.getTrademarkSelectMenu(guildId, instance.generalSettings.trademark)]
+            });
+        }
+    }
+    catch (e) {
+        /* Ignore */
+    }
+};
+
+function hasComponent(message, customId) {
+    return message.components.some(row => row.components.some(c => c.customId === customId));
+}
+
+async function sendBotLogoMessage(client, guildId, channel) {
+    await client.messageSend(channel, {
+        embeds: [DiscordEmbeds.getBotLogoSettingEmbed(guildId)],
+        components: [DiscordButtons.getBotLogoEditButton(guildId)],
+        files: [new Discord.AttachmentBuilder(
+            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
+    });
+}
 
 async function setupGeneralSettings(client, guildId, channel) {
     const instance = client.getInstance(guildId);
@@ -108,6 +165,8 @@ async function setupGeneralSettings(client, guildId, channel) {
         files: [new Discord.AttachmentBuilder(
             Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
     });
+
+    await sendBotLogoMessage(client, guildId, channel);
 
     await client.messageSend(channel, {
         embeds: [DiscordEmbeds.getEmbed({

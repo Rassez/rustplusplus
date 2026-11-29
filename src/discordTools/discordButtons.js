@@ -287,6 +287,14 @@ module.exports = {
             }));
     },
 
+    getBotLogoEditButton: function (guildId) {
+        return new Discord.ActionRowBuilder().addComponents(module.exports.getButton({
+            customId: 'BotLogoEdit',
+            label: Client.client.intlGet(guildId, 'editCap'),
+            style: PRIMARY
+        }));
+    },
+
     getRecycleDeleteButton: function () {
         return new Discord.ActionRowBuilder().addComponents(
             module.exports.getButton({

@@ -143,6 +143,11 @@ module.exports = {
                         value: 'RPP'
                     },
                     {
+                        label: Client.client.intlGet(guildId, 'customTrademark'),
+                        description: Client.client.intlGet(guildId, 'customTrademarkDesc'),
+                        value: 'CUSTOM'
+                    },
+                    {
                         label: Client.client.intlGet(guildId, 'notShowingCap'),
                         description: Client.client.intlGet(guildId, 'hideTrademark'),
                         value: 'NOT SHOWING'

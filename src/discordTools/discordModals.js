@@ -34,6 +34,53 @@ module.exports = {
         return modal;
     },
 
+    getTrademarkCustomModal(guildId) {
+        const instance = Client.client.getInstance(guildId);
+        const trademark = instance.generalSettings.trademark;
+
+        const modal = module.exports.getModal({
+            customId: 'TrademarkCustom',
+            title: Client.client.intlGet(guildId, 'customTrademark')
+        });
+
+        modal.addComponents(
+            new Discord.ActionRowBuilder().addComponents(TextInput.getTextInput({
+                customId: 'TrademarkText',
+                label: Client.client.intlGet(guildId, 'name'),
+                ...(['BOT NAME', 'NOT SHOWING'].includes(trademark) ? {} : { value: trademark }),
+                style: Discord.TextInputStyle.Short,
+                required: true,
+                minLength: 1,
+                maxLength: 32
+            }))
+        );
+
+        return modal;
+    },
+
+    getBotLogoEditModal(guildId) {
+        const instance = Client.client.getInstance(guildId);
+
+        const modal = module.exports.getModal({
+            customId: 'BotLogoEdit',
+            title: Client.client.intlGet(guildId, 'editing')
+        });
+
+        modal.addComponents(
+            new Discord.ActionRowBuilder().addComponents(TextInput.getTextInput({
+                customId: 'BotLogo',
+                label: Client.client.intlGet(guildId, 'botLogoUrl'),
+                ...(instance.generalSettings.botLogo ? { value: instance.generalSettings.botLogo } : {}),
+                style: Discord.TextInputStyle.Short,
+                required: false,
+                minLength: 0,
+                maxLength: 1000
+            }))
+        );
+
+        return modal;
+    },
+
     getServerEditModal(guildId, serverId) {
         const instance = Client.client.getInstance(guildId);
         const server = instance.serverList[serverId];
