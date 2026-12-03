@@ -48,8 +48,10 @@ module.exports = {
 				.setRequired(false)
 				.addChoices(
 					{ name: client.intlGet(guildId, 'recycler'), value: 'recycler' },
-					{ name: client.intlGet(guildId, 'shredder'), value: 'shredder' },
-					{ name: client.intlGet(guildId, 'safe-zone-recycler'), value: 'safe-zone-recycler' }));
+					{ name: client.intlGet(guildId, 'recycler-powered'), value: 'recycler-powered' },
+					{ name: client.intlGet(guildId, 'red-recycler'), value: 'red-recycler' },
+					{ name: client.intlGet(guildId, 'safe-zone-recycler'), value: 'safe-zone-recycler' },
+					{ name: client.intlGet(guildId, 'shredder'), value: 'shredder' }));
 	},
 
 	async execute(client, interaction) {

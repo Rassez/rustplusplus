@@ -19,6 +19,7 @@
 */
 
 const Discord = require('discord.js');
+const CustomId = require('../util/customId.js');
 
 const Constants = require('../util/constants.js');
 const Client = require('../../index.ts');
@@ -34,7 +35,7 @@ module.exports = {
     getButton: function (options = {}) {
         const button = new Discord.ButtonBuilder();
 
-        if (options.hasOwnProperty('customId')) button.setCustomId(options.customId);
+        if (options.hasOwnProperty('customId')) button.setCustomId(CustomId.compact(options.customId));
         if (options.hasOwnProperty('label')) button.setLabel(options.label);
         if (options.hasOwnProperty('style')) button.setStyle(options.style);
         if (options.hasOwnProperty('url') && options.url !== '') button.setURL(options.url);
@@ -284,6 +285,14 @@ module.exports = {
                 style: SECONDARY,
                 emoji: '🗑️'
             }));
+    },
+
+    getBotLogoEditButton: function (guildId) {
+        return new Discord.ActionRowBuilder().addComponents(module.exports.getButton({
+            customId: 'BotLogoEdit',
+            label: Client.client.intlGet(guildId, 'editCap'),
+            style: PRIMARY
+        }));
     },
 
     getRecycleDeleteButton: function () {

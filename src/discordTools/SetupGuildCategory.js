@@ -30,17 +30,22 @@ module.exports = async (client, guild) => {
     }
     if (category === undefined) {
         category = await DiscordTools.addCategory(guild.id, 'rustplusplus');
+        if (!category) return undefined; /* Missing Manage Channels, error already logged */
         instance.channelId.category = category.id;
         client.setInstance(guild.id, instance);
-    }
 
-    const perms = PermissionHandler.getPermissionsReset(client, guild, false);
+        /* Only set permissions on a new category, keep manual edits on existing ones */
+        const perms = PermissionHandler.getPermissionsReset(client, guild, false);
 
-    try {
-        await category.permissionOverwrites.set(perms);
+        try {
+            await PermissionHandler.setOverwrites(category, perms);
+        }
+        catch (e) {
+            /* Ignore */
+        }
     }
-    catch (e) {
-        /* Ignore */
+    else {
+        await PermissionHandler.ensureBotPermissions(category, guild);
     }
 
     return category;

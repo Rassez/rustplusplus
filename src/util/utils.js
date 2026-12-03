@@ -22,6 +22,12 @@ const Fs = require('fs');
 const Path = require('path');
 
 module.exports = {
+    /* In-game message prefix */
+    getTrademarkString: function (generalSettings) {
+        const trademark = generalSettings.trademark;
+        return trademark === 'NOT SHOWING' ? '' : `${trademark} | `;
+    },
+
     parseArgs: function (str) {
         return str.trim().split(/[ ]+/);
     },

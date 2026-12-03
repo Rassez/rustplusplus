@@ -4,6 +4,8 @@
     "prefix": "!",
     "muteInGameBotMessages": false,
     "trademark": "rustplusplus",
+    "botName": "",
+    "botLogo": "",
     "inGameCommandsEnabled": true,
     "fcmAlarmNotificationEnabled": false,
     "fcmAlarmNotificationEveryone": false,

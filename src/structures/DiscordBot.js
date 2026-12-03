@@ -212,18 +212,20 @@ class DiscordBot extends Discord.Client {
         await require('../discordTools/RegisterSlashCommands')(this, guild);
 
         let category = await require('../discordTools/SetupGuildCategory')(this, guild);
+        if (!category) {
+            this.log(this.intlGet(null, 'errorCap'), `Skipping setup of guild ${guild.id}: could not create the ` +
+                `rustplusplus category, give the bot the Manage Channels permission and restart.`, 'error');
+            return;
+        }
         await require('../discordTools/SetupGuildChannels')(this, guild, category);
         if (firstTime) {
             const perms = PermissionHandler.getPermissionsRemoved(this, guild);
             try {
-                await category.permissionOverwrites.set(perms);
+                await PermissionHandler.setOverwrites(category, perms);
             }
             catch (e) {
                 /* Ignore */
             }
-        }
-        else {
-            await PermissionHandler.resetPermissionsAllChannels(this, guild);
         }
 
         require('../util/FcmListener')(this, guild);

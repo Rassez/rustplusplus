@@ -18,6 +18,7 @@
 
 */
 
+const Config = require('../../config');
 const DiscordTools = require('../discordTools/discordTools.js');
 const PermissionHandler = require('../handlers/permissionHandler.js');
 
@@ -45,41 +46,45 @@ async function addTextChannel(name, idName, client, guild, parent, permissionWri
         channel = DiscordTools.getTextChannelById(guild.id, instance.channelId[idName]);
     }
     if (channel === undefined) {
-        channel = await DiscordTools.addTextChannel(guild.id, name);
+        channel = await DiscordTools.addTextChannel(guild.id, name, parent.id, permissionWrite);
         instance.channelId[idName] = channel.id;
         client.setInstance(guild.id, instance);
 
         try {
-            channel.setParent(parent.id);
+            channel.setParent(parent.id, { lockPermissions: Config.discord.manageChannelPermissions });
         }
         catch (e) {
             client.log(client.intlGet(null, 'errorCap'),
                 client.intlGet(null, 'couldNotSetParent', { channelId: channel.id }), 'error');
         }
+
+        /* Only set permissions on a new channel, keep manual edits on existing ones */
+        const perms = PermissionHandler.getPermissionsReset(client, guild, permissionWrite);
+
+        try {
+            await PermissionHandler.setOverwrites(channel, perms);
+        }
+        catch (e) {
+            /* Ignore */
+        }
+
+        if (Config.discord.manageChannelPermissions) channel.lockPermissions();
+    }
+    else {
+        await PermissionHandler.ensureBotPermissions(channel, guild);
     }
 
     if (instance.firstTime) {
         try {
-            channel.setParent(parent.id);
+            channel.setParent(parent.id, { lockPermissions: Config.discord.manageChannelPermissions });
         }
         catch (e) {
             client.log(client.intlGet(null, 'errorCap'),
                 client.intlGet(null, 'couldNotSetParent', { channelId: channel.id }), 'error');
         }
-    }
-
-    const perms = PermissionHandler.getPermissionsReset(client, guild, permissionWrite);
-
-    try {
-        await channel.permissionOverwrites.set(perms);
-    }
-    catch (e) {
-        /* Ignore */
     }
 
     /* Currently, this halts the entire application... Too lazy to fix...
        It is possible to just remove the channels and let the bot recreate them with correct name language */
     //channel.setName(name);
-
-    channel.lockPermissions();
 }

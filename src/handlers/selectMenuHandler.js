@@ -21,8 +21,10 @@
 const Discord = require('discord.js');
 
 const DiscordMessages = require('../discordTools/discordMessages.js');
+const DiscordModals = require('../discordTools/discordModals.js');
 const DiscordSelectMenus = require('../discordTools/discordSelectMenus.js');
 const DiscordTools = require('../discordTools/discordTools.js');
+const Utils = require('../util/utils.js');
 
 module.exports = async (client, interaction) => {
     const instance = client.getInstance(interaction.guildId);
@@ -78,14 +80,17 @@ module.exports = async (client, interaction) => {
             components: [DiscordSelectMenus.getPrefixSelectMenu(guildId, interaction.values[0])]
         });
     }
+    else if (interaction.customId === 'Trademark' && interaction.values[0] === 'CUSTOM') {
+        await interaction.showModal(DiscordModals.getTrademarkCustomModal(guildId));
+        return;
+    }
     else if (interaction.customId === 'Trademark') {
         instance.generalSettings.trademark = interaction.values[0];
         client.setInstance(guildId, instance);
 
         if (rustplus) {
             rustplus.generalSettings.trademark = interaction.values[0];
-            rustplus.trademarkString = (instance.generalSettings.trademark === 'NOT SHOWING') ?
-                '' : `${instance.generalSettings.trademark} | `;
+            rustplus.trademarkString = Utils.getTrademarkString(instance.generalSettings);
         }
 
         client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'selectMenuValueChange', {

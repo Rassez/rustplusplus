@@ -457,6 +457,14 @@ module.exports = async (client, interaction) => {
 
         newRustplus.isNewConnection = true;
     }
+    else if (interaction.customId === 'BotLogoEdit') {
+        if (Config.discord.needAdminPrivileges && !client.isAdministrator(interaction)) {
+            interaction.deferUpdate();
+            return;
+        }
+
+        await interaction.showModal(DiscordModals.getBotLogoEditModal(guildId));
+    }
     else if (Config.battlemetrics.token !== '' && interaction.customId.startsWith('ServerEdit')) {
         const ids = JSON.parse(interaction.customId.replace('ServerEdit', ''));
         const server = instance.serverList[ids.serverId];

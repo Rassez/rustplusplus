@@ -86,7 +86,7 @@ module.exports = {
 
 				const perms = PermissionHandler.getPermissionsRemoved(client, guild);
 				try {
-					await category.permissionOverwrites.set(perms);
+					await PermissionHandler.setOverwrites(category, perms);
 				}
 				catch (e) {
 					/* Ignore */
@@ -144,7 +144,7 @@ module.exports = {
 				const perms = PermissionHandler.getPermissionsRemoved(client, guild);
 				try {
 					const category = await DiscordTools.getCategoryById(guild.id, instance.channelId.category);
-					await category.permissionOverwrites.set(perms);
+					await PermissionHandler.setOverwrites(category, perms);
 				}
 				catch (e) {
 					/* Ignore */
@@ -164,7 +164,7 @@ module.exports = {
 				const perms = PermissionHandler.getPermissionsRemoved(client, guild);
 				try {
 					const category = await DiscordTools.getCategoryById(guild.id, instance.channelId.category);
-					await category.permissionOverwrites.set(perms);
+					await PermissionHandler.setOverwrites(category, perms);
 				}
 				catch (e) {
 					/* Ignore */
@@ -187,7 +187,7 @@ module.exports = {
 				const perms = PermissionHandler.getPermissionsRemoved(client, guild);
 				try {
 					const category = await DiscordTools.getCategoryById(guild.id, instance.channelId.category);
-					await category.permissionOverwrites.set(perms);
+					await PermissionHandler.setOverwrites(category, perms);
 				}
 				catch (e) {
 					/* Ignore */
@@ -225,7 +225,7 @@ module.exports = {
 				const perms = PermissionHandler.getPermissionsRemoved(client, guild);
 				try {
 					const category = await DiscordTools.getCategoryById(guild.id, instance.channelId.category);
-					await category.permissionOverwrites.set(perms);
+					await PermissionHandler.setOverwrites(category, perms);
 				}
 				catch (e) {
 					/* Ignore */
@@ -252,7 +252,7 @@ module.exports = {
 				const perms = PermissionHandler.getPermissionsRemoved(client, guild);
 				try {
 					const category = await DiscordTools.getCategoryById(guild.id, instance.channelId.category);
-					await category.permissionOverwrites.set(perms);
+					await PermissionHandler.setOverwrites(category, perms);
 				}
 				catch (e) {
 					/* Ignore */

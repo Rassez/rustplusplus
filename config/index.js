@@ -18,6 +18,9 @@
 
 */
 
+/* Load .env from the project root if present (needs Node 20.12+; Docker uses compose environment instead) */
+try { process.loadEnvFile?.(require('path').join(__dirname, '..', '.env')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+
 module.exports = {
     general: {
         language: process.env.RPP_LANGUAGE || 'en',
@@ -29,6 +32,8 @@ module.exports = {
         username: process.env.RPP_DISCORD_USERNAME || 'rustplusplus',
         clientId: process.env.RPP_DISCORD_CLIENT_ID || '',
         token: process.env.RPP_DISCORD_TOKEN || '',
+        /* If false (default), the bot never changes channel permissions, manage them yourself on the category */
+        manageChannelPermissions: process.env.RPP_MANAGE_CHANNEL_PERMISSIONS === 'true',
         needAdminPrivileges: process.env.RPP_NEED_ADMIN_PRIVILEGES || true, /* If true, only admins can delete (server, switch..), manage credentials and reset a channel */
     },
     battlemetrics: {

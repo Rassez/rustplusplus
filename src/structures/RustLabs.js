@@ -37,6 +37,63 @@ const IGNORED_RECYCLE_ITEMS = [
     '-946369541' /* Low Grade Fuel */
 ];
 
+/* Recycler efficiencies since the Power Trip update (Aug 2026). Safe zone (40%) and shredder come straight from
+   the scraped data, the green/red tiers are derived from it (see buildRecycleTiers). */
+const RECYCLER_TIERS = {
+    'recycler': 0.5,            /* Green, outside safe zones */
+    'recycler-powered': 0.6,    /* Green, with sufficient power from the Power Plant */
+    'red-recycler': 0.75        /* Red, Power Plant at maximum power */
+};
+const RECYCLER_TYPES = ['recycler', 'recycler-powered', 'red-recycler', 'safe-zone-recycler', 'shredder'];
+
+/**
+ *  The scraped data has yields for the old green (60%) and safe zone (40%) recyclers. For each output the base
+ *  yield is the amount that gives both scraped values with Math.round (matches every scraped value), then each
+ *  tier gives Math.round(base * efficiency). Outputs that are a chance in the data (e.g. 60% for 1) stay a chance
+ *  (base * efficiency) while below 1.
+ */
+function buildRecycleTiers(data) {
+    const result = new Object();
+    for (const [itemId, recycle] of Object.entries(data)) {
+        result[itemId] = {
+            'safe-zone-recycler': recycle['safe-zone-recycler'],
+            'shredder': recycle['shredder']
+        };
+
+        const highEff = parseFloat(recycle['recycler']['efficiency']);
+        const lowEff = parseFloat(recycle['safe-zone-recycler']['efficiency']);
+        const bases = recycle['recycler']['yield'].map(y => {
+            if (y.probability < 1) return { id: y.id, base: y.probability * y.quantity / highEff, chance: true };
+            const low = recycle['safe-zone-recycler']['yield'].find(e => e.id === y.id);
+            const lowQuantity = low ? low.quantity : 0;
+            let base = y.quantity / highEff;
+            for (let b = Math.floor((y.quantity - 0.5) / highEff); b <= Math.ceil((y.quantity + 0.5) / highEff); b++) {
+                if (Math.round(b * highEff) === y.quantity && (isNaN(lowEff) || Math.round(b * lowEff) === lowQuantity)) {
+                    base = b;
+                    break;
+                }
+            }
+            return { id: y.id, base: base, chance: false };
+        });
+
+        for (const [tier, efficiency] of Object.entries(RECYCLER_TIERS)) {
+            const tierYield = [];
+            for (const { id, base, chance } of bases) {
+                const amount = base * efficiency;
+                if (Math.round(amount) <= 0 && !chance) continue;
+                tierYield.push(chance && amount < 1 ?
+                    { id: id, probability: Math.round(amount * 100) / 100, quantity: 1 } :
+                    { id: id, probability: 1, quantity: Math.round(amount) });
+            }
+            result[itemId][tier] = {
+                efficiency: isNaN(highEff) ? null : `${efficiency}`,
+                yield: tierYield
+            };
+        }
+    }
+    return result;
+}
+
 
 class RustLabs {
 
@@ -47,7 +104,7 @@ class RustLabs {
     constructor() {
         this._craftData = CraftData;
         this._researchData = ResearchData;
-        this._recycleData = RecycleData;
+        this._recycleData = buildRecycleTiers(RecycleData);
         this._durabilityData = DurabilityData;
         this._smeltingData = SmeltingData;
         this._despawnData = DespawnData;
@@ -342,7 +399,7 @@ class RustLabs {
     /**
      *  Get recycle data from an array of items.
      *  @param {array} items The array of items (every item include itemId, quantity, itemIsBlueprint).
-     *  @return {Object} An object with recycler, shredder and safe-zone-recycler recycle data where
+     *  @return {Object} An object with recycle data for every type in RECYCLER_TYPES where
      *          the all recycled items have (itemId, quantity, itemIsBlueprint).
      */
     getRecycleDataFromArray(items) {
@@ -361,9 +418,7 @@ class RustLabs {
         items = mergedItems.slice();
 
         const recycleData = new Object();
-        recycleData['recycler'] = [];
-        recycleData['shredder'] = [];
-        recycleData['safe-zone-recycler'] = [];
+        for (const recyclerType of RECYCLER_TYPES) recycleData[recyclerType] = [];
 
         for (const recyclerType in recycleData) {
             let recycledItems = items.slice();

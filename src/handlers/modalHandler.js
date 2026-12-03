@@ -22,7 +22,11 @@ const Discord = require('discord.js');
 
 const Battlemetrics = require('../structures/Battlemetrics');
 const Constants = require('../util/constants.js');
+const Config = require('../../config');
+const DiscordEmbeds = require('../discordTools/discordEmbeds.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
+const DiscordTools = require('../discordTools/discordTools.js');
+const Utils = require('../util/utils.js');
 const Keywords = require('../util/keywords.js');
 const Scrape = require('../util/scrape.js');
 
@@ -42,7 +46,67 @@ module.exports = async (client, interaction) => {
         return;
     }
 
-    if (interaction.customId.startsWith('CustomTimersEdit')) {
+    if (interaction.customId === 'BotLogoEdit') {
+        if (Config.discord.needAdminPrivileges && !client.isAdministrator(interaction)) {
+            interaction.deferUpdate();
+            return;
+        }
+
+        const logo = interaction.fields.getTextInputValue('BotLogo').trim();
+
+        if (logo !== instance.generalSettings.botLogo) {
+            const error = await DiscordTools.setBotLogo(interaction.guild, logo);
+            if (error) {
+                await interaction.reply({ embeds: [DiscordEmbeds.getActionInfoEmbed(1, error)], ephemeral: true });
+                client.log(client.intlGet(null, 'errorCap'), error, 'error');
+                return;
+            }
+
+            instance.generalSettings.botLogo = logo;
+            client.setInstance(guildId, instance);
+        }
+
+        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
+            id: `${verifyId}`,
+            value: `${logo}`
+        }));
+
+        try {
+            await interaction.message.edit({ embeds: [DiscordEmbeds.getBotLogoSettingEmbed(guildId)] });
+        }
+        catch (e) {
+            /* Ignore */
+        }
+    }
+    else if (interaction.customId === 'TrademarkCustom') {
+        const text = interaction.fields.getTextInputValue('TrademarkText').trim();
+
+        /* Reserved values have a special meaning, use the menu options for them */
+        if (text !== '' && !['BOT NAME', 'NOT SHOWING', 'CUSTOM'].includes(text)) {
+            /* The custom name is also the bot's nickname on Discord (set again on every start) */
+            instance.generalSettings.trademark = text;
+            instance.generalSettings.botName = text;
+            client.setInstance(guildId, instance);
+
+            try {
+                await interaction.guild.members.me.setNickname(text);
+            }
+            catch (e) {
+                client.log(client.intlGet(null, 'warningCap'), client.intlGet(null, 'ignoreSetNickname'));
+            }
+
+            const rustplus = client.rustplusInstances[guildId];
+            if (rustplus) rustplus.trademarkString = Utils.getTrademarkString(instance.generalSettings);
+
+            client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
+                id: `${verifyId}`,
+                value: `${text}`
+            }));
+        }
+
+        await require('../discordTools/SetupSettingsMenu.js').refreshTrademarkMenu(client, guildId);
+    }
+    else if (interaction.customId.startsWith('CustomTimersEdit')) {
         const ids = JSON.parse(interaction.customId.replace('CustomTimersEdit', ''));
         const server = instance.serverList[ids.serverId];
         const cargoShipEgressTime = parseInt(interaction.fields.getTextInputValue('CargoShipEgressTime'));
