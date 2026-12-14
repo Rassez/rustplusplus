@@ -28,6 +28,8 @@ const Test = require('node:test');
 
 const Client = require('../src/structures/clientRegistry.js');
 const Info = require('../src/structures/Info.js');
+const Player = require('../src/structures/Player.js');
+const RustPlus = require('../src/structures/RustPlus.js');
 const Team = require('../src/structures/Team.js');
 
 const LEADER_STEAM_ID = '76561198000000001';
@@ -105,6 +107,29 @@ Test.describe('Info', () => {
         Assert.strictEqual(info.nexusZone, '');
         Assert.strictEqual(info.isLogoImageChanged(changed), false);
     });
+});
+
+/* The real RustPlus class: a fake one hid that the helpers of the offline time were gone, every poll failed then. */
+Test.it('Player keeps the time a member went offline', () => {
+    const state = {};
+    const rustplus = Object.create(RustPlus.prototype);
+    rustplus.info = { correctedMapSize: 3000 };
+    rustplus.map = null;
+    rustplus.guildId = 'testguild';
+    rustplus.serverId = 'server';
+    rustplus.runtimeDataStorage = {
+        getServerState: (guildId, serverId, key) => state[key],
+        setServerState: (guildId, serverId, key, value) => { state[key] = value; },
+        deleteServerState: (guildId, serverId, key) => { delete state[key]; },
+    };
+    const online = teamPayload().members[0];
+    const offline = { ...online, isOnline: false };
+
+    const player = new Player(online, rustplus);
+    player.updatePlayer(offline);
+
+    Assert.ok(player.wentOfflineTime instanceof Date);
+    Assert.deepStrictEqual(new Player(offline, rustplus).wentOfflineTime, player.wentOfflineTime);
 });
 
 Test.describe('Team', () => {

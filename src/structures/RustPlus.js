@@ -191,6 +191,17 @@ class RustPlus extends RustPlusLib {
         this.runtimeDataStorage.deleteServerState(this.guildId, this.serverId, stateKey);
     }
 
+    dateToTimestamp(date) {
+        return (date instanceof Date) ? date.getTime() : null;
+    }
+
+    timestampToDate(timestamp) {
+        if (typeof (timestamp) !== 'number' || !Number.isFinite(timestamp) || timestamp <= 0) {
+            return null;
+        }
+        return new Date(timestamp);
+    }
+
     getTimerEndAtMs(timer) {
         if (!timer || !timer.getStateRunning()) return null;
         const remainingMs = timer.getTimeLeft();
