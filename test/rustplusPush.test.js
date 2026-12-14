@@ -387,6 +387,31 @@ Test.describe('RustPlusPushNotifications', () => {
             'the push checks later that the socket reported the alarm');
     });
 
+    Test.it('shares the cause of a death in the team chat of the connected server', async () => {
+        const sent = [];
+        const rustplus = {
+            serverId: `relay-${SERVER_ID}`,
+            isOperational: true,
+            generalSettings: { deathNotify: true },
+            team: { getPlayer: (steamId) => steamId === `${STEAM_ID}` ? { name: 'Bob' } : null },
+            sendInGameMessage: (text) => sent.push(text),
+        };
+        const client = fakeClient(serverInstance(), rustplus);
+
+        const result = await RustPlusPushNotifications.handle(client, STEAM_ID, RustPlusPushNotifications.parse(
+            notification('player', 'You were killed by a Scientist', '', { type: 'death' })));
+
+        Assert.deepStrictEqual(sent, ['Bob: You were killed by a Scientist']);
+        Assert.strictEqual(result[0].handled, true);
+
+        rustplus.generalSettings.deathNotify = false;
+        const muted = await RustPlusPushNotifications.handle(client, STEAM_ID, RustPlusPushNotifications.parse(
+            notification('player', 'You were killed', '', { type: 'death' })));
+
+        Assert.strictEqual(sent.length, 1, 'nothing is sent with the in-game death notifications off');
+        Assert.strictEqual(muted[0].handled, false);
+    });
+
     /* A connected instance for the missed alarm checks. */
     function connectedRustplus(entityValue = false) {
         return {
