@@ -30,6 +30,7 @@ const Client = require('../structures/clientRegistry.js');
 /* runtime/ is a volume in Docker, so an uploaded sound survives a new image. */
 const SOUNDS_DIR = Path.join(__dirname, '..', '..', 'runtime', 'sounds');
 const MAX_SOUND_BYTES = 5 * 1024 * 1024;
+const DEATH_SOUND_CHANCE = 0.2;
 
 function getDeathSoundPath(guildId) {
     return Path.join(SOUNDS_DIR, `${guildId}_death`);
@@ -64,36 +65,47 @@ module.exports = {
     },
 
     /*
-        Plays the death sound when a team member on the list (an empty list: anyone of the team) dies. Without a voice
-        connection the bot joins the busiest voice channel and leaves after playing; in voice already it plays there.
+        Plays the death sound with a chance of 20 % when a team member on the list (an empty list: anyone of the team)
+        dies. While it is enabled, a death without a sound logs why. Without a voice connection the bot joins the
+        busiest voice channel it may speak in and leaves after playing; in voice already it plays there.
     */
     playDeathSound: async function (guildId, steamId) {
         const instance = Client.client.getInstance(guildId);
         const settings = instance ? instance.generalSettings : null;
         if (!settings || !settings.deathSoundEnabled) return;
         const steamIds = Array.isArray(settings.deathSoundSteamIds) ? settings.deathSoundSteamIds : [];
-        if (steamIds.length > 0 && !steamIds.includes(`${steamId}`)) return;
+        const skip = (reason) => Client.client.log(Client.client.intlGet(null, 'infoCap'),
+            `Death sound not played: ${reason}`);
+
+        if (steamIds.length > 0 && !steamIds.includes(`${steamId}`)) return skip(`${steamId} is not on the list.`);
 
         const file = getDeathSoundPath(guildId);
-        if (!Fs.existsSync(file)) return;
+        if (!Fs.existsSync(file)) return skip('no sound file is stored, upload one with EDIT in the settings channel.');
 
         let connection = getVoiceConnection(guildId);
-        const autoJoined = !connection;
+        /* A connection that was cut (the bot was kicked from the channel) stays registered, it has to join again. */
+        const autoJoined = !connection || connection.state.status === VoiceConnectionStatus.Disconnected;
+        let channel = null;
         if (autoJoined) {
             const guild = Client.client.guilds.cache.get(guildId);
             if (!guild) return;
 
             const humans = (channel) => channel.members.filter((member) => !member.user.bot).size;
-            const channel = guild.channels.cache
-                .filter((channel) => channel.isVoiceBased() && humans(channel) > 0)
+            channel = guild.channels.cache
+                .filter((channel) => channel.isVoiceBased() && humans(channel) > 0 &&
+                    channel.joinable && channel.speakable)
                 .sort((a, b) => humans(b) - humans(a))
                 .first();
-            if (!channel) return;
+            if (!channel) return skip('nobody is in a voice channel where the bot may connect and speak.');
+        }
 
+        if (Math.random() >= DEATH_SOUND_CHANCE) return skip(`the ${DEATH_SOUND_CHANCE * 100} % chance did not hit.`);
+
+        if (autoJoined) {
             connection = joinVoiceChannel({
                 channelId: channel.id,
                 guildId: guildId,
-                adapterCreator: guild.voiceAdapterCreator
+                adapterCreator: channel.guild.voiceAdapterCreator
             });
         }
 

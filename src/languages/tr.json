@@ -333,7 +333,7 @@
     "botLogoSetting": "Bot profile picture on this server.",
     "botLogoUrl": "Logo image URL (empty = default)",
     "deathSoundSetting": "Play a sound in voice chat when a team member dies.",
-    "deathSoundSettingDesc": "The bot joins the busiest voice channel, plays the sound and leaves. Press EDIT to upload an mp3 and choose whose deaths play it.",
+    "deathSoundSettingDesc": "On a death there is a 20 % chance that the bot joins the busiest voice channel, plays the sound and leaves. Press EDIT to upload an mp3 and choose whose deaths play it.",
     "deathSoundFile": "Upload a sound file (mp3)",
     "deathSoundFileDesc": "Max 5 MB. Leave empty to keep the current sound.",
     "deathSoundUrl": "Sound",
