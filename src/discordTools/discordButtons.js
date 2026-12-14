@@ -23,7 +23,6 @@ const Discord = require('discord.js');
 const Constants = require('../util/constants.js');
 const CustomIds = require('../util/customIds.js');
 const Client = require('../structures/clientRegistry.js');
-const MapEvents = require('../util/mapEvents.js');
 
 const SUCCESS = Discord.ButtonStyle.Success;
 const DANGER = Discord.ButtonStyle.Danger;
@@ -99,16 +98,6 @@ module.exports = {
             label: Client.client.intlGet(guildId, 'deleteUnreachableDevicesCap'),
             style: PRIMARY
         });
-        const customTimersButton = module.exports.getButton({
-            customId: `CustomTimersEdit${identifier}`,
-            label: Client.client.intlGet(guildId, 'customTimersCap'),
-            style: PRIMARY
-        });
-        const trackerButton = module.exports.getButton({
-            customId: `CreateTracker${identifier}`,
-            label: Client.client.intlGet(guildId, 'createTrackerCap'),
-            style: PRIMARY
-        });
         const groupButton = module.exports.getButton({
             customId: `CreateGroup${identifier}`,
             label: Client.client.intlGet(guildId, 'createGroupCap'),
@@ -141,7 +130,7 @@ module.exports = {
                     connectionButton, linkButton, battlemetricsButton, editButton, deleteButton
                 ),
                 new Discord.ActionRowBuilder().addComponents(
-                    ...(MapEvents.enabled() ? [customTimersButton] : []), trackerButton, groupButton
+                    groupButton
                 ),
                 new Discord.ActionRowBuilder().addComponents(
                     deleteUnreachableDevicesButton
@@ -154,7 +143,7 @@ module.exports = {
                     connectionButton, linkButton, editButton, deleteButton
                 ),
                 new Discord.ActionRowBuilder().addComponents(
-                    ...(MapEvents.enabled() ? [customTimersButton] : []), groupButton
+                    groupButton
                 ),
                 new Discord.ActionRowBuilder().addComponents(
                     deleteUnreachableDevicesButton
@@ -316,27 +305,6 @@ module.exports = {
             }));
     },
 
-    getNotificationButtons: function (guildId, setting, discordActive, inGameActive, voiceActive) {
-        const identifier = JSON.stringify({ "setting": setting });
-
-        return new Discord.ActionRowBuilder().addComponents(
-            module.exports.getButton({
-                customId: `DiscordNotification${identifier}`,
-                label: Client.client.intlGet(guildId, 'discordCap'),
-                style: discordActive ? SUCCESS : DANGER
-            }),
-            module.exports.getButton({
-                customId: `InGameNotification${identifier}`,
-                label: Client.client.intlGet(guildId, 'inGameCap'),
-                style: inGameActive ? SUCCESS : DANGER
-            }),
-            module.exports.getButton({
-                customId: `VoiceNotification${identifier}`,
-                label: Client.client.intlGet(guildId, 'voiceCap'),
-                style: voiceActive ? SUCCESS : DANGER
-            }));
-    },
-
     getDeathSoundButtons: function (guildId, enabled) {
         return new Discord.ActionRowBuilder().addComponents(
             module.exports.getButton({
@@ -442,52 +410,6 @@ module.exports = {
             }));
     },
 
-    getTrackerButtons: function (guildId, trackerId) {
-        const instance = Client.client.getInstance(guildId);
-        const tracker = instance.trackers[trackerId];
-        const identifier = JSON.stringify({ "trackerId": trackerId });
-
-        return [
-            new Discord.ActionRowBuilder().addComponents(
-                module.exports.getButton({
-                    customId: `TrackerAddPlayer${identifier}`,
-                    label: Client.client.intlGet(guildId, 'addPlayerCap'),
-                    style: SUCCESS
-                }),
-                module.exports.getButton({
-                    customId: `TrackerRemovePlayer${identifier}`,
-                    label: Client.client.intlGet(guildId, 'removePlayerCap'),
-                    style: DANGER
-                }),
-                module.exports.getButton({
-                    customId: `TrackerEdit${identifier}`,
-                    label: Client.client.intlGet(guildId, 'editCap'),
-                    style: PRIMARY
-                }),
-                module.exports.getButton({
-                    customId: `TrackerDelete${identifier}`,
-                    style: SECONDARY,
-                    emoji: '🗑️'
-                })),
-            new Discord.ActionRowBuilder().addComponents(
-                module.exports.getButton({
-                    customId: `TrackerInGame${identifier}`,
-                    label: Client.client.intlGet(guildId, 'inGameCap'),
-                    style: tracker.inGame ? SUCCESS : DANGER
-                }),
-                module.exports.getButton({
-                    customId: `TrackerEveryone${identifier}`,
-                    label: '@everyone',
-                    style: tracker.everyone ? SUCCESS : DANGER
-                }),
-                module.exports.getButton({
-                    customId: `TrackerUpdate${identifier}`,
-                    label: Client.client.intlGet(guildId, 'updateCap'),
-                    style: PRIMARY
-                }))
-        ];
-    },
-
     getNewsButton: function (guildId, body, validURL) {
         return new Discord.ActionRowBuilder().addComponents(
             module.exports.getButton({
@@ -523,17 +445,6 @@ module.exports = {
                 customId: 'MapWipeNotifyEveryone',
                 label: '@everyone',
                 style: everyone ? SUCCESS : DANGER
-            }));
-    },
-
-    getItemAvailableNotifyInGameButton: function (guildId, enabled) {
-        return new Discord.ActionRowBuilder().addComponents(
-            module.exports.getButton({
-                customId: 'ItemAvailableNotifyInGame',
-                label: enabled ?
-                    Client.client.intlGet(guildId, 'enabledCap') :
-                    Client.client.intlGet(guildId, 'disabledCap'),
-                style: enabled ? SUCCESS : DANGER
             }));
     },
 
@@ -574,17 +485,6 @@ module.exports = {
         return new Discord.ActionRowBuilder().addComponents(
             module.exports.getButton({
                 customId: 'DisplayInformationBattlemetricsAllOnlinePlayers',
-                label: enabled ?
-                    Client.client.intlGet(guildId, 'enabledCap') :
-                    Client.client.intlGet(guildId, 'disabledCap'),
-                style: enabled ? SUCCESS : DANGER
-            }));
-    },
-
-    getDisplayInformationEventInformationButton: function (guildId, enabled) {
-        return new Discord.ActionRowBuilder().addComponents(
-            module.exports.getButton({
-                customId: 'DisplayInformationEventInformation',
                 label: enabled ?
                     Client.client.intlGet(guildId, 'enabledCap') :
                     Client.client.intlGet(guildId, 'disabledCap'),
@@ -634,11 +534,6 @@ module.exports = {
                     customId: 'BattlemetricsServerNameChanges',
                     label: Client.client.intlGet(guildId, 'battlemetricsServerNameChangesCap'),
                     style: instance.generalSettings.battlemetricsServerNameChanges ? SUCCESS : DANGER
-                }),
-                module.exports.getButton({
-                    customId: 'BattlemetricsTrackerNameChanges',
-                    label: Client.client.intlGet(guildId, 'battlemetricsTrackerNameChangesCap'),
-                    style: instance.generalSettings.battlemetricsTrackerNameChanges ? SUCCESS : DANGER
                 }),
                 module.exports.getButton({
                     customId: 'BattlemetricsGlobalNameChanges',

@@ -38,7 +38,6 @@ function fakeRustplus(guildId, markers = []) {
         guildId: guildId,
         info: { mapSize: 1000 },
         generalSettings: { language: 'en' },
-        mapMarkers: { types: { CargoShip: 5 } },
         log: () => undefined,
         getMapMarkersAsync: async () => ({ mapMarkers: { markers: markers } }),
         isResponseValid: async () => true,

@@ -76,7 +76,7 @@ module.exports = {
         }
     },
 
-    /* Drops the ids of the messages that were posted for the server list, the smart devices and the trackers. */
+    /* Drops the ids of the messages that were posted for the server list and the smart devices. */
     clearEntityMessageIds: function (instance) {
         for (const serverId in instance.serverList) {
             const server = instance.serverList[serverId];
@@ -88,10 +88,6 @@ module.exports = {
                 server.storageMonitors[storageMonitorId].messageId = null;
             }
             for (const groupId in server.switchGroups) server.switchGroups[groupId].messageId = null;
-        }
-
-        for (const trackerId in instance.trackers) {
-            instance.trackers[trackerId].messageId = null;
         }
     },
 

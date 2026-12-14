@@ -15,7 +15,6 @@
 - **/item** - Get the details of an item.
 - **/leader** - Transfer leadership.
 - **/map** - Display the In-Game Map.
-- **/market** - Search for or subscribe to items in vending machines (switched off, see `RPP_MAP_EVENTS_ENABLED`).
 - **/players** - Get Battlemetrics data on all connected players.
 - **/recycle** - Display the output of recycling an item.
 - **/removedevices** - Remove all smart devices of the active server (e.g. after a wipe).
@@ -35,20 +34,13 @@
 ## In-Game Commands
 - **afk** - Display afk teammates.
 - **alive** - Display who has been alive longest.
-- **cargo** - Display information regarding Cargoship (switched off, see `RPP_MAP_EVENTS_ENABLED`).
-- **chinook** - Display information regarding Chinook 47 (switched off, see `RPP_MAP_EVENTS_ENABLED`).
 - **connection/connections** - Display latest team connections.
 - **craft** - Display the cost to craft an item.
 - **death/deaths** - Display latest deaths.
 - **decay** - Display the decay time of an item.
-- **deepsea** - Get information regarding the Deep Sea (switched off, see `RPP_MAP_EVENTS_ENABLED`).
 - **despawn** - Display the despawn time of an item.
-- **events** - Get recent events.
-- **heli** - Get information regarding Patrol Helicopter (switched off, see `RPP_MAP_EVENTS_ENABLED`).
-- **large** - Get information regarding Large Oil Rig (switched off, see `RPP_MAP_EVENTS_ENABLED`).
 - **leader** - Transfer leadership.
 - **marker/markers** - Set markers to navigate to.
-- **market** - Search for or subscribe to items in vending machines (switched off, see `RPP_MAP_EVENTS_ENABLED`).
 - **mute** - Mute rustplusplus In-Game.
 - **note/notes** - Add notes.
 - **offline** - Display offline teammates.
@@ -59,7 +51,6 @@
 - **recycle** - Display the output of recycling an item.
 - **research** - Display the cost to research an item.
 - **send** - Send a message through rustplusplus to a person on Discord.
-- **small** - Get information regarding Small Oil Rig (switched off, see `RPP_MAP_EVENTS_ENABLED`).
 - **stack** - Display the stack size of an item.
 - **steamid** - Get teammate steamid.
 - **team** - Get team information (names of all teammates).
@@ -71,7 +62,6 @@
 - **unmute** - Unmute rustplusplus In-Game.
 - **upkeep** - Check upkeep of Storage Monitor Tool Cupboards.
 - **uptime** - Display the uptime of rustplusplus and currently connected server.
-- **vendor** - Get information regarding the Traveling Vendor (switched off, see `RPP_MAP_EVENTS_ENABLED`).
 - **wipe** - Display time since wipe.
 
 ## Smart Devices
@@ -89,9 +79,6 @@
 - See how long ago wipe was, and when the next forced wipe is (first Thursday of the month, 19:00 London time).
 - See Map Size, Map Seed and Map Name.
 - F1 console connect information.
-
-## In-Game Event Notifications
-> Facepunch's Rust+ API no longer reports any events: on a live server (2026-11-18) the map markers contained only players - no Cargo Ship, Patrol Helicopter, Chinook 47, Oil Rig crates, Vending Machines, Deep Sea (derived from vending machines) or Traveling Vendor. All event notification settings were removed (1.50.1 and 1.50.3); the `events` channel stays empty.
 
 ## Push Notifications
 > The bot registers itself as a device of the Rust+ account (see [Credentials](credentials.md#push-notifications-fcm)).
@@ -112,6 +99,5 @@
 - Easily access rustplusplus settings via the Discord Text-Channel `settings` (including the alarm cooldown, raid mode, upkeep warning and time zone).
 - Run In-Game commands either from In-Game teamchat or from Discord Text-Channel `commands`.
 - Communicate with teammates from In-Game to Discord and vice versa.
-- Get activity information in the `activity` Text-Channel on Discord: Smart Devices not reachable, teammate connect/disconnect/leave/join/death, Smart Alarms, raid reports, storage alerts, upkeep warnings, server went offline/online, map wipe (with checklist), decay, tracker notifications, the weekly team report etc...
-- Create Battlemetrics Trackers to track players or groups.
+- Get activity information in the `activity` Text-Channel on Discord: Smart Devices not reachable, teammate connect/disconnect/leave/join/death, Smart Alarms, raid reports, storage alerts, upkeep warnings, server went offline/online, map wipe (with checklist), decay, the weekly team report etc...
 - `/status` shows the health of the bot, the Serverlog channel mirrors the log for the administrators.

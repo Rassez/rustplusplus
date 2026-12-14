@@ -37,12 +37,11 @@ A NodeJS Discord Bot that uses the [rustplus.js](https://github.com/liamcottle/r
 * The [Information Text Channel](docs/discord_text_channels.md#information-channel) shows the map, the server (with the next forced wipe), monuments and the team.
 * Communicate with teammates from [Discord to In-Game](docs/discord_text_channels.md#teamchat-channel) and vice versa.
 * Team statistics with a weekly report, a death map of the team and a [wipe helper](docs/smart_devices.md#after-a-wipe) that removes the devices of the old map.
-* Keep track of other teams on the server with the [Battlemetrics Player Tracker](docs/discord_text_channels.md#trackers-channel).
 * `/status` shows the health of the bot (connection, token, push, recent warnings); the [Serverlog Channel](docs/discord_text_channels.md#serverlog-channel) mirrors the log for the administrators.
 * Alot of [QoL Commands](docs/commands.md) that can be used In-Game or from Discord.
 * View the [Full list of features](docs/full_list_features.md).
 
-> **Event notifications:** Facepunch's Rust+ API no longer reports any events - no Cargo Ship, Patrol Helicopter, Chinook 47, Oil Rig crates, Vending Machines, Deep Sea or Traveling Vendor (verified against a live server on 2026-11-18: the map markers contain only players). All event notifications were removed (1.50.1/1.50.3). The code for these events stays, but it does not run while `RPP_MAP_EVENTS_ENABLED` is off (default): the commands (`!cargo`, `!heli`, `!chinook`, `!small`, `!large`, `!vendor`, `!deepsea`, `!events`, `!market`) do nothing, `/market` is not registered and the information channel shows no event section. Set it to `true` should Facepunch send them again.
+> **Event notifications:** Facepunch's Rust+ API no longer reports any events, see the [FAQ](FAQ.md#no-event-notifications).
 
 
 ## **Documentation**

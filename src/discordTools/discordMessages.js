@@ -27,7 +27,6 @@ const Client = require('../structures/clientRegistry.js');
 const DiscordButtons = require('./discordButtons.js');
 const DiscordEmbeds = require('./discordEmbeds.js');
 const DiscordSelectMenus = require('./discordSelectMenus.js');
-const MapEvents = require('../util/mapEvents.js');
 const DeviceImages = require('../util/deviceImages.js');
 const DiscordTools = require('./discordTools.js');
 const InstanceUtils = require('../util/instanceUtils.js');
@@ -182,24 +181,6 @@ module.exports = {
 
         if (!interaction && message) {
             instance.serverList[serverId].messageId = message.id;
-            Client.client.setInstance(guildId, instance);
-        }
-    },
-
-    sendTrackerMessage: async function (guildId, trackerId, interaction = null) {
-        const instance = Client.client.getInstance(guildId);
-        const tracker = instance.trackers[trackerId];
-
-        const content = {
-            embeds: [DiscordEmbeds.getTrackerEmbed(guildId, trackerId)],
-            components: DiscordButtons.getTrackerButtons(guildId, trackerId)
-        }
-
-        const message = await module.exports.sendMessage(guildId, content, tracker.messageId,
-            instance.channelId.trackers, interaction);
-
-        if (!interaction && message) {
-            instance.trackers[trackerId].messageId = message.id;
             Client.client.setInstance(guildId, instance);
         }
     },
@@ -615,19 +596,7 @@ module.exports = {
         });
     },
 
-    sendDiscordEventMessage: async function (guildId, serverId, text, image, color) {
-        const instance = Client.client.getInstance(guildId);
-
-        const content = {
-            embeds: [DiscordEmbeds.getEventEmbed(guildId, serverId, text, image, color)],
-            files: [new Discord.AttachmentBuilder(
-                Path.join(__dirname, '..', `resources/images/events/${image}`))]
-        }
-
-        await module.exports.sendMessage(guildId, content, null, instance.channelId.events);
-    },
-
-    sendActivityNotificationMessage: async function (guildId, serverId, color, text, steamId, title = null, everyone = false) {
+    sendActivityNotificationMessage: async function (guildId, serverId, color, text, steamId) {
         const instance = Client.client.getInstance(guildId);
 
         let png = null;
@@ -635,11 +604,7 @@ module.exports = {
             png = await Scrape.scrapeSteamProfilePicture(Client.client, steamId);
         }
         const content = {
-            embeds: [DiscordEmbeds.getActivityNotificationEmbed(guildId, serverId, color, text, steamId, png, title)]
-        }
-
-        if (everyone) {
-            content.content = '@everyone';
+            embeds: [DiscordEmbeds.getActivityNotificationEmbed(guildId, serverId, color, text, steamId, png)]
         }
 
         await module.exports.sendMessage(guildId, content, null, instance.channelId.activity);
@@ -769,13 +734,6 @@ module.exports = {
         });
     },
 
-    sendUpdateEventInformationMessage: async function (rustplus) {
-        await sendInformationMessage(rustplus.guildId, 'event', {
-            embeds: [DiscordEmbeds.getUpdateEventInformationEmbed(rustplus)],
-            attachments: []
-        });
-    },
-
     sendUpdateMonumentInformationMessage: async function (rustplus) {
         await sendInformationMessage(rustplus.guildId, 'monument', {
             embeds: [DiscordEmbeds.getUpdateMonumentInformationEmbed(rustplus)],
@@ -814,7 +772,7 @@ module.exports = {
 
         rustplus.lastInformationOrderCheckMs = now;
 
-        const order = ['map', 'server', 'monument', 'event', 'team', 'battlemetricsPlayers'];
+        const order = ['map', 'server', 'monument', 'team', 'battlemetricsPlayers'];
 
         let messages = null;
         try {
@@ -837,7 +795,6 @@ module.exports = {
         const sectionTitles = [
             Client.client.intlGet(rustplus.guildId, 'serverInfo'),
             Client.client.intlGet(rustplus.guildId, 'monumentInformation'),
-            Client.client.intlGet(rustplus.guildId, 'eventInfo'),
             Client.client.intlGet(rustplus.guildId, 'teamMemberInfo'),
             Client.client.intlGet(rustplus.guildId, 'battlemetricsOnlinePlayers'),
             DiscordEmbeds.getBattlemetricsOnlinePlayersTitle(rustplus.guildId, true)
@@ -887,10 +844,6 @@ module.exports = {
             await informationMessageOperationsUnlocked.sendUpdateMonumentInformationMessage(rustplus);
         }
 
-        if (instance.generalSettings.displayInformationEventInformation && MapEvents.enabled()) {
-            await informationMessageOperationsUnlocked.sendUpdateEventInformationMessage(rustplus);
-        }
-
         await informationMessageOperationsUnlocked.sendUpdateTeamInformationMessage(rustplus);
 
         const server = (instance.activeServer !== null) ? instance.serverList[instance.activeServer] : null;
@@ -918,18 +871,6 @@ module.exports = {
         }
 
         await Client.client.interactionEditReply(interaction, content);
-    },
-
-    sendItemAvailableInVendingMachineMessage: async function (rustplus, str) {
-        const instance = Client.client.getInstance(rustplus.guildId);
-
-        const content = {
-            embeds: [DiscordEmbeds.getItemAvailableVendingMachineEmbed(
-                rustplus.guildId, rustplus.serverId, str
-            )]
-        }
-
-        await module.exports.sendMessage(rustplus.guildId, content, null, instance.channelId.activity);
     },
 
     sendHelpMessage: async function (interaction) {
@@ -996,15 +937,11 @@ module.exports = {
         await Client.client.interactionEditReply(interaction, content);
     },
 
-    sendBattlemetricsEventMessage: async function (guildId, battlemetricsId, title, description, fields = null, everyone = false) {
+    sendBattlemetricsEventMessage: async function (guildId, battlemetricsId, title, description, fields = null) {
         const instance = Client.client.getInstance(guildId);
 
         const content = {
             embeds: [DiscordEmbeds.getBattlemetricsEventEmbed(guildId, battlemetricsId, title, description, fields)]
-        }
-
-        if (everyone) {
-            content.content = '@everyone';
         }
 
         await module.exports.sendMessage(guildId, content, null, instance.channelId.activity);
@@ -1138,7 +1075,6 @@ const informationMessageOperations = [
     'sendInformationMapMessage',
     'sendUpdateMapInformationMessage',
     'sendUpdateServerInformationMessage',
-    'sendUpdateEventInformationMessage',
     'sendUpdateMonumentInformationMessage',
     'sendUpdateTeamInformationMessage',
     'sendUpdateBattlemetricsOnlinePlayersInformationMessage',

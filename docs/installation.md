@@ -8,9 +8,7 @@ Program | Version | Download | Note
 `Git` | Any | [**here**](https://git-scm.com/downloads) | &nbsp;
 
 ## Optional Software
-[**FFmpeg**](https://ffmpeg.org/download.html) (with libopus, as in the usual builds) has to be on the `PATH` for the voice feature (`/voice join`, event notifications spoken in the voice channel): the text-to-speech audio is converted with it. The Docker image contains it.
-
-[**GraphicsMagick**](http://www.graphicsmagick.org/download.html) draws the step-trace of the cargoship and the patrol helicopter on the map. The Rust+ API no longer reports those two, so it is not needed at the moment; the Docker image contains it anyway.
+[**FFmpeg**](https://ffmpeg.org/download.html) (with libopus, as in the usual builds) has to be on the `PATH` for the voice feature (`/voice join`, the death sound): the audio is converted with it. The Docker image contains it.
 
 ## Configuration
 Copy [`.env.example`](../.env.example) to `.env` and fill in at least `RPP_DISCORD_CLIENT_ID` and `RPP_DISCORD_TOKEN` (see [Discord Bot Setup](discord_bot_setup.md)). Every other value has a default.

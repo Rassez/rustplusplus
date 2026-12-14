@@ -67,7 +67,6 @@ function fakeRustPlus(overrides = {}) {
     rustplus.operationalWatchdog = null;
     rustplus.transportReconnectScheduled = false;
     rustplus.leaderRustPlusInstance = null;
-    rustplus.mapMarkers = null;
     rustplus.timers = {};
     rustplus.lastConnectionRebuildMs = 0;
     rustplus.awaitingTokenRenewal = false;

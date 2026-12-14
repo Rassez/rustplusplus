@@ -2,7 +2,7 @@ services:
   rustplusbot:
     image: ghcr.io/haxxorhardy/rustplusplus:master
     container_name: rustplusbot
-    # A tiny init as PID 1 forwards SIGTERM to node and reaps the ffmpeg/graphicsmagick child processes.
+    # A tiny init as PID 1 forwards SIGTERM to node and reaps the ffmpeg child processes.
     init: true
     environment:
       - RPP_DISCORD_TOKEN=TOKEN

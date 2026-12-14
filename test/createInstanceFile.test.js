@@ -66,7 +66,6 @@ function fakeClient() {
         },
         intlGet: () => 'WARNING',
         readGeneralSettingsTemplate: () => new Object(),
-        readNotificationSettingsTemplate: () => new Object(),
         setInstance(guildId, instance) {
             this.saved = instance;
         },
@@ -89,7 +88,6 @@ Test.describe('createInstanceFile', () => {
             firstTime: false,
             activeServer: '5.6.7.8-28015',
             serverList: {},
-            trackers: {},
         });
 
         const client = fakeClient();
@@ -107,7 +105,6 @@ Test.describe('createInstanceFile', () => {
             serverList: {
                 [SERVER_ID]: fakeServer(),
             },
-            trackers: {},
         });
 
         const client = fakeClient();
@@ -127,7 +124,6 @@ Test.describe('createInstanceFile', () => {
             serverList: {
                 [SERVER_ID]: fakeServer(),
             },
-            trackers: {},
         });
 
         const client = fakeClient();
@@ -149,7 +145,6 @@ Test.describe('createInstanceFile', () => {
                 'undefined-undefined': { '76561198000000013': { serverIp: 'undefined' } },
                 [SERVER_ID]: {},
             },
-            trackers: {},
         });
 
         const client = fakeClient();
@@ -167,7 +162,6 @@ Test.describe('createInstanceFile', () => {
             firstTime: false,
             activeServer: null,
             serverList: {},
-            trackers: {},
             channelId: { category: '1', information: '2', servers: '3' },
         });
 

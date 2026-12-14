@@ -182,8 +182,7 @@ Test.describe('RustPlusSync.applySyncServers (existing entries)', () => {
         Assert.deepStrictEqual(Object.keys(instance.serverList[key]), [
             'title', 'serverIp', 'appPort', 'guid', 'steamId', 'playerToken', 'description', 'img', 'url', 'notes',
             'switches', 'alarms', 'storageMonitors', 'markers', 'switchGroups', 'messageId', 'battlemetricsId',
-            'connect', 'cargoShipEgressTimeMs', 'oilRigLockedCrateUnlockTimeMs', 'deepSeaMinWipeCooldownMs',
-            'deepSeaMaxWipeCooldownMs', 'deepSeaWipeDurationMs', 'timeTillDay', 'timeTillNight', 'customCameraGroups',
+            'connect', 'timeTillDay', 'timeTillNight', 'customCameraGroups',
         ]);
 
         Assert.deepStrictEqual(Object.keys(instance.serverListLite[key]), [STEAM_ID]);

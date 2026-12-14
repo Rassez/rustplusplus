@@ -83,8 +83,7 @@ function fakeInstance(activeServer) {
                 alarms: {},
                 storageMonitors: {}
             }
-        },
-        trackers: {}
+        }
     };
 }
 

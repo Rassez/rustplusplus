@@ -59,8 +59,7 @@ function fakeInstance() {
                 storageMonitors: { entityId: { messageId: '10' } },
                 switchGroups: { groupId: { messageId: '11' } }
             }
-        },
-        trackers: { trackerId: { messageId: '12' } }
+        }
     };
 }
 
@@ -328,10 +327,9 @@ Test.describe('Instance message id helpers', () => {
 
         Assert.deepStrictEqual(Object.values(instance.informationMessageId), [null, null, null, null, null, null]);
         Assert.strictEqual(instance.serverList.serverId.messageId, '7');
-        Assert.strictEqual(instance.trackers.trackerId.messageId, '12');
     });
 
-    Test.it('clearEntityMessageIds drops the server, device and tracker ids', () => {
+    Test.it('clearEntityMessageIds drops the server and device ids', () => {
         const instance = fakeInstance();
 
         InstanceUtils.clearEntityMessageIds(instance);
@@ -342,7 +340,6 @@ Test.describe('Instance message id helpers', () => {
         Assert.strictEqual(server.alarms.entityId.messageId, null);
         Assert.strictEqual(server.storageMonitors.entityId.messageId, null);
         Assert.strictEqual(server.switchGroups.groupId.messageId, null);
-        Assert.strictEqual(instance.trackers.trackerId.messageId, null);
 
         Assert.strictEqual(instance.informationMessageId.map, '1');
     });
@@ -365,6 +362,5 @@ Test.describe('RemoveGuildChannels', () => {
         Assert.strictEqual(instance.channelId.information, null);
         Assert.strictEqual(instance.channelId.servers, null);
         Assert.strictEqual(instance.serverList.serverId.messageId, null);
-        Assert.strictEqual(instance.trackers.trackerId.messageId, null);
     });
 });

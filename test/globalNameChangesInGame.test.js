@@ -28,12 +28,11 @@ const BattlemetricsHandler = require('../src/handlers/battlemetricsHandler.js');
 const GUILD_ID = '100000000000000005';
 const BM_ID = '10998255';
 
-function setup({ changes, setting = true, trackerSetting = true, operational = true, rustplusServerId = 'server-1',
-    serverBmId = BM_ID, trackers = {} }) {
+function setup({ changes, setting = true, operational = true, rustplusServerId = 'server-1',
+    serverBmId = BM_ID }) {
     const instance = {
-        generalSettings: { battlemetricsGlobalNameChanges: setting, battlemetricsTrackerNameChanges: trackerSetting },
+        generalSettings: { battlemetricsGlobalNameChanges: setting },
         serverList: { 'server-1': { battlemetricsId: serverBmId } },
-        trackers: trackers,
     };
     const messages = [];
     const client = {
@@ -73,34 +72,6 @@ Test.describe('BattlemetricsHandler.sendGlobalNameChangesInGame', () => {
             Assert.strictEqual(send(s), 0, JSON.stringify(options));
             Assert.deepStrictEqual(s.messages, []);
         }
-    });
-
-    Test.it('leaves players of a tracker that sends in game to the tracker message', () => {
-        const trackers = {
-            '1': { inGame: true, serverId: 'server-1', battlemetricsId: BM_ID, players: [{ playerId: '1' }] },
-            '2': { inGame: false, serverId: 'server-1', battlemetricsId: BM_ID, players: [{ playerId: '2' }] },
-        };
-        const s = setup({ trackers: trackers,
-            changes: [{ id: '1', from: 'A', to: 'B' }, { id: '2', from: 'C', to: 'D' }] });
-
-        send(s);
-        Assert.deepStrictEqual(s.messages, ['playerChangedNameGlobal:C>D']);
-    });
-
-    Test.it('sends tracked players itself when the tracker does not (setting off, name from Steam)', () => {
-        const trackers = {
-            '1': { inGame: true, serverId: 'server-1', battlemetricsId: BM_ID,
-                players: [{ playerId: '1', steamId: null }, { playerId: '2', steamId: '76561190000000000' }] },
-        };
-        const changes = [{ id: '1', from: 'A', to: 'B' }, { id: '2', from: 'C', to: 'D' }];
-
-        const steam = setup({ trackers: trackers, changes: changes });
-        send(steam);
-        Assert.deepStrictEqual(steam.messages, ['playerChangedNameGlobal:C>D']);
-
-        const off = setup({ trackers: trackers, changes: changes, trackerSetting: false });
-        send(off);
-        Assert.deepStrictEqual(off.messages, ['playerChangedNameGlobal:A>B', 'playerChangedNameGlobal:C>D']);
     });
 
     Test.it('sends at most five per round', () => {

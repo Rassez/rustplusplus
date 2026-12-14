@@ -6,20 +6,18 @@
 * [**Servers**](discord_text_channels.md#servers-channel)
 * [**Settings**](discord_text_channels.md#settings-channel)
 * [**Commands**](discord_text_channels.md#commands-channel)
-* [**Events**](discord_text_channels.md#events-channel)
 * [**Teamchat**](discord_text_channels.md#teamchat-channel)
 * [**Switches**](discord_text_channels.md#switches-channel)
 * [**Switchgroups**](discord_text_channels.md#switch-groups-channel)
 * [**Alarms**](discord_text_channels.md#alarms-channel)
 * [**Storagemonitors**](discord_text_channels.md#storagemonitors-channel)
 * [**Activity**](discord_text_channels.md#activity-channel)
-* [**Trackers**](discord_text_channels.md#trackers-channel)
 * [**Serverlog**](discord_text_channels.md#serverlog-channel)
 
 
 ## Information Channel
 
-> The Information Channel present information about the currently connected Rust Server. It is split up into five sections, `The Map`, `Server Information`, `Event Information`, `Monument Information` and `Team Member Information` (See below). The sections are ordered from top to bottom as `The Map`, `Server Information`, `Monument Information`, `Event Information`, `Team Member Information` and `Battlemetrics Online Players`; when a section is enabled later on, the bot recreates the sections in that order automatically.
+> The Information Channel present information about the currently connected Rust Server. It is split up into four sections, `The Map`, `Server Information`, `Monument Information` and `Team Member Information` (See below). The sections are ordered from top to bottom as `The Map`, `Server Information`, `Monument Information`, `Team Member Information` and `Battlemetrics Online Players`; when a section is enabled later on, the bot recreates the sections in that order automatically.
 
 **The Map** is simple an image of the Rust Server Map.
 <br>
@@ -36,9 +34,6 @@
 - Connect information for join through In-Game console
 <br>
 
-**Event Information** shows event activities In-Game: Cargoship, Patrol Helicopter, Small Oil Rig, Large Oil Rig, Chinook 47, Traveling Vendor and Deep Sea. Facepunch's Rust+ API no longer reports any of them (see [Events Channel](discord_text_channels.md#events-channel)), so the section is not shown while `RPP_MAP_EVENTS_ENABLED` is off (default), whatever its setting says.
-<br>
-
 The information messages are only edited when their content changed (at the latest every 10 minutes, which also brings back a message that was deleted by hand), so the channel causes far fewer Discord requests than an edit every minute.
 <br>
 
@@ -51,7 +46,7 @@ The information messages are only edited when their content changed (at the late
 
 **Battlemetrics Online Players** shows all online players on the server.
 
-> The `Event Information` and `Monument Information` sections can individually be enabled/disabled with the `Should event information be displayed in the information channel?` and `Should monument information be displayed in the information channel?` settings in the [Settings Channel](discord_text_channels.md#settings-channel).
+> The `Monument Information` section can be enabled/disabled with the `Should monument information be displayed in the information channel?` setting in the [Settings Channel](discord_text_channels.md#settings-channel).
 
 
 ## Servers Channel
@@ -61,14 +56,14 @@ The information messages are only edited when their content changed (at the late
 The server embed displays a bunch of information. The title of the embed is the name of the server. The Battlemetrics Id is also displayed as well as if the server is streamer mode or not. The Description of the embed is basically the description of the Rust Server. Here you can also find the connect information that could be found in `information` channel. You can also see who is the hoster of the bot for the server.
 <br>
 
-There are a few buttons for each server. The `CONNECT` button lets you start a connection to the server. Once connected you can disconnect by clicking the `DISCONNECT` button. By clicking the `WEBSITE` button, you will be re-directed to the Rust Servers website. By clicking the `BATTLEMETRICS` button, you will be re-directed to the Battlemetrics page for the Rust Server. By clicking the `EDIT` button, you can change the `Battlemetrics Id` for the server. By clicking the `CUSTOM TIMERS` button, you can change Custom Timers for Cargoship egress time and time before a Locked Crate at Oil Rig is unlocked (both events are no longer reported by the Rust+ API, so the button is only shown with `RPP_MAP_EVENTS_ENABLED=true`). By clicking the `CREATE TRACKER` button, you create a battlemetrics tracker that will appear in the `trackers` Text-Channel on Discord. By clicking the `CREATE GROUP` button, you create a Smart Switch Group that can be used to manage several Smart Switches at once. The Smart Switch Group will appear in the `switchgroups` Text-Channel on Discord. To remove the Server, just click the trashcan button.
+There are a few buttons for each server. The `CONNECT` button lets you start a connection to the server. Once connected you can disconnect by clicking the `DISCONNECT` button. By clicking the `WEBSITE` button, you will be re-directed to the Rust Servers website. By clicking the `BATTLEMETRICS` button, you will be re-directed to the Battlemetrics page for the Rust Server. By clicking the `EDIT` button, you can change the `Battlemetrics Id` for the server. By clicking the `CREATE GROUP` button, you create a Smart Switch Group that can be used to manage several Smart Switches at once. The Smart Switch Group will appear in the `switchgroups` Text-Channel on Discord. To remove the Server, just click the trashcan button.
 
 ![Discord Text Channel Servers](images/channels/servers_channel.png)
 
 
 ## Settings Channel
 
-> The Settings Channel contain a bunch of different settings for rustplusplus. There are settings for language, voice gender, command prefix, trademark visibility, allow in-game commands, mute in-game, in-game teammate notifications, command delay, Smart Alarm notifications, enable leader command, battlemetrics notifications, wipe detection, vending machine subscription (no vending machine data at the moment). The event notification settings are gone: the API reports no events anymore (removed in 1.50.1 and 1.50.3, their messages are removed from an existing settings channel on start).
+> The Settings Channel contain a bunch of different settings for rustplusplus. There are settings for language, command prefix, trademark visibility, allow in-game commands, mute in-game, in-game teammate notifications, command delay, Smart Alarm notifications, enable leader command, battlemetrics notifications, wipe detection.
 
 Six settings decide how alarms, the upkeep and the clock work (they are added to an existing settings channel on start, `/reset settings` is not needed):
 
@@ -93,13 +88,6 @@ The `Which lines should the bot post to the server-log channel?` dropdown decide
 > The Commands Channel allows you to run In-Game Commands straight from Discord.
 
 ![Discord Text Channel Commands](images/channels/commands_channel.png)
-
-
-## Events Channel
-
-> The Events Channel used to contain the event notifications (cargo ship, patrol helicopter, oil rigs, chinook, vending machines, deep sea, traveling vendor). Facepunch's Rust+ API no longer reports any of these events - on a live server (2026-11-18) the map markers contained only players - so their notifications were removed (1.50.1 and 1.50.3) and the channel stays empty.
-
-![Discord Text Channel Events](images/channels/events_channel.png)
 
 
 ## Teamchat Channel
@@ -130,22 +118,9 @@ The `Which lines should the bot post to the server-log channel?` dropdown decide
 
 ## Activity Channel
 
-> The Activity Channel is used to display a bunch of different things such as team member joined/ left/ connected/ disconnected/ killed/ offline killed, Not found notifications from Smart Devices (one message for the switches of a group), Smart Alarm notifications, raid reports, storage alerts, upkeep warnings, Decaying notifications, the map wipe checklist, the weekly team report, Tracker information, Server went down/up notifications, raid alarm plugin alerts (push), Battlemetrics notifications etc...
+> The Activity Channel is used to display a bunch of different things such as team member joined/ left/ connected/ disconnected/ killed/ offline killed, Not found notifications from Smart Devices (one message for the switches of a group), Smart Alarm notifications, raid reports, storage alerts, upkeep warnings, Decaying notifications, the map wipe checklist, the weekly team report, Server went down/up notifications, raid alarm plugin alerts (push), Battlemetrics notifications etc...
 
 ![Discord Text Channel Activity](images/channels/activity_channel.png)
-
-
-## Trackers Channel
-
-> The Trackers Channel is used to keep track of players or groups on a specific server (Online/Offline/playtime/offlinetime). To create a tracker, just click on the `CREATE TRACKER` button located in the `servers` channel. The new tracker will appear in the trackers channel.
-
-The Tracker embed displays a few things. The Title of the embed is the name of the Tracker. The Tracker embed also displays the Battlemetrics Id of the tracker, the Server ID, Server status, streamer mode on/off and potential Clan Tag setting. Under that, all players in the tracker are displayed. The `Names`, `Steam ID / Battlemetrics ID` and `Status` of every player.
-<br>
-
-By clicking the `ADD PLAYER` button, you can add a player to the tracker by providing the steamId or battlemetrics player id. By clicking the `REMOVE PLAYER` button, you can remove a player from the tracker by providing the steamId or battlemetrics player id. To make the tracker more accurate and make it easier to detect name changes, we recommend using steamID for the tracker. By clicking the `EDIT` button, you can change the `Name` of the tracker, the `Battlemetrics Id` of the tracker and the `Clan Tag` for all the players in the tracker. To remove the tracker, click the trashcan button. By clicking the `IN-GAME` button, you let the tracker notify in teamchat. By clicking the `@everyone` button, you decide if the @everyone tag should be used whenever a person connect/disconnect.
-
-![CREATE TRACKER](images/channels/tracker_create.png)
-![Discord Text Channel Trackers](images/channels/trackers_channel.png)
 
 
 ## Serverlog Channel

@@ -9,7 +9,7 @@ LABEL org.opencontainers.image.licenses="GPL-3.0-or-later"
 LABEL org.opencontainers.image.authors="HaxXorHardy (https://github.com/HaxXorHardy) - based on FaiThiX (https://github.com/faithix) and Alexander Emanuelsson / alexemanuelol (https://github.com/alexemanuelol)"
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends graphicsmagick ffmpeg \
+    && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

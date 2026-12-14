@@ -28,7 +28,6 @@ const DiscordMessages = require('./discordMessages.js');
 const DiscordSelectMenus = require('./discordSelectMenus.js');
 const DiscordTools = require('./discordTools.js');
 const GuildSettings = require('../util/guildSettings.js');
-const MapEvents = require('../util/mapEvents.js');
 
 module.exports = async (client, guild, forced = false) => {
     const instance = client.getInstance(guild.id);
@@ -44,7 +43,6 @@ module.exports = async (client, guild, forced = false) => {
         await DiscordTools.clearTextChannel(guild.id, instance.channelId.settings, 100);
 
         await setupGeneralSettings(client, guild.id, channel);
-        await setupNotificationSettings(client, guild.id, channel);
 
         instance.firstTime = false;
         client.setInstance(guild.id, instance);
@@ -58,7 +56,7 @@ module.exports = async (client, guild, forced = false) => {
     }
 
     await ensureAlarmAndTimeSettings(client, guild, channel);
-    await removeRetiredNotificationSettings(client, guild, channel);
+    await removeRetiredSettings(client, guild, channel);
 
     await removeDisabledInformationMessages(client, guild);
 
@@ -158,17 +156,6 @@ async function setupGeneralSettings(client, guildId, channel) {
                 }]
         })],
         components: [DiscordSelectMenus.getLanguageSelectMenu(guildId, instance.generalSettings.language)],
-        files: [new Discord.AttachmentBuilder(
-            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
-    });
-
-    await client.messageSend(channel, {
-        embeds: [DiscordEmbeds.getEmbed({
-            color: Constants.COLOR_SETTINGS,
-            title: client.intlGet(guildId, 'commandsVoiceGenderDesc'),
-            thumbnail: `attachment://settings_logo.png`
-        })],
-        components: [DiscordSelectMenus.getVoiceGenderSelectMenu(guildId, instance.generalSettings.voiceGender)],
         files: [new Discord.AttachmentBuilder(
             Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
     });
@@ -305,35 +292,11 @@ async function setupGeneralSettings(client, guildId, channel) {
     await client.messageSend(channel, {
         embeds: [DiscordEmbeds.getEmbed({
             color: Constants.COLOR_SETTINGS,
-            title: client.intlGet(guildId, 'itemAvailableNotifyInGameSetting'),
-            thumbnail: `attachment://settings_logo.png`
-        })],
-        components: [DiscordButtons.getItemAvailableNotifyInGameButton(guildId,
-            instance.generalSettings.itemAvailableInVendingMachineNotifyInGame)],
-        files: [new Discord.AttachmentBuilder(
-            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
-    });
-
-    await client.messageSend(channel, {
-        embeds: [DiscordEmbeds.getEmbed({
-            color: Constants.COLOR_SETTINGS,
             title: client.intlGet(guildId, 'displayInformationBattlemetricsAllOnlinePlayers'),
             thumbnail: `attachment://settings_logo.png`
         })],
         components: [DiscordButtons.getDisplayInformationBattlemetricsAllOnlinePlayersButton(guildId,
             instance.generalSettings.displayInformationBattlemetricsAllOnlinePlayers)],
-        files: [new Discord.AttachmentBuilder(
-            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
-    });
-
-    await client.messageSend(channel, {
-        embeds: [DiscordEmbeds.getEmbed({
-            color: Constants.COLOR_SETTINGS,
-            title: client.intlGet(guildId, 'displayInformationEventInformation'),
-            thumbnail: `attachment://settings_logo.png`
-        })],
-        components: [DiscordButtons.getDisplayInformationEventInformationButton(guildId,
-            instance.generalSettings.displayInformationEventInformation)],
         files: [new Discord.AttachmentBuilder(
             Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
     });
@@ -378,48 +341,6 @@ async function setupGeneralSettings(client, guildId, channel) {
         files: [new Discord.AttachmentBuilder(
             Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
     });
-}
-
-async function setupNotificationSettings(client, guildId, channel) {
-    const instance = client.getInstance(guildId);
-
-    /* No event the Rust+ API still reports: no section (not even its header picture). */
-    if (Object.keys(client.readNotificationSettingsTemplate()).length === 0) return;
-
-    await client.messageSend(channel, {
-        files: [new Discord.AttachmentBuilder(
-            Path.join(__dirname, '..',
-                `resources/images/settings/notification_settings_logo_${instance.generalSettings.language}.png`))]
-    });
-
-    const notificationSettings = client.readNotificationSettingsTemplate();
-
-    /*
-        The template defines the supported settings, its order is also used for the settings channel. Entries
-        that are not part of the template are leftovers of older versions and have no translation.
-    */
-    for (const setting of Object.keys(notificationSettings)) {
-        const notificationSetting = instance.notificationSettings[setting];
-        if (!notificationSetting) continue;
-
-        await client.messageSend(channel, {
-            embeds: [DiscordEmbeds.getEmbed({
-                color: Constants.COLOR_SETTINGS,
-                title: client.intlGet(guildId, setting),
-                thumbnail: `attachment://${notificationSetting.image}`
-            })],
-            components: [
-                DiscordButtons.getNotificationButtons(
-                    guildId, setting,
-                    notificationSetting.discord,
-                    notificationSetting.inGame,
-                    notificationSetting.voice)],
-            files: [
-                new Discord.AttachmentBuilder(
-                    Path.join(__dirname, '..',
-                        `resources/images/events/${notificationSetting.image}`))]
-        });
-    }
 }
 
 /*
@@ -477,12 +398,6 @@ async function ensureInformationDisplaySettings(client, guild, channel) {
 
     const settings = [
         {
-            customId: 'DisplayInformationEventInformation',
-            titleId: 'displayInformationEventInformation',
-            enabled: instance.generalSettings.displayInformationEventInformation,
-            getButton: DiscordButtons.getDisplayInformationEventInformationButton
-        },
-        {
             customId: 'DisplayInformationMonumentInformation',
             titleId: 'displayInformationMonumentInformation',
             enabled: instance.generalSettings.displayInformationMonumentInformation,
@@ -525,46 +440,32 @@ async function ensureInformationDisplaySettings(client, guild, channel) {
 }
 
 /*
-    Notification settings that were removed from the template (events the Rust+ API no longer reports: cargo ship,
-    patrol helicopter, chinook, oil rig crates, vending machines, deep sea, traveling vendor) still have their message in
-    a settings channel that was created before. Those messages go - and the header picture of the section once no
-    setting is left; /reset settings is not needed. The same goes for the settings of removed features.
+    Settings of removed features still have their message in a settings channel that was created before. Those messages
+    go, and so do the event notification settings (DiscordNotification...) with the header picture of their section;
+    /reset settings is not needed.
 */
-const RETIRED_SETTINGS = ['InGameChatChannel', 'CameraWatch', 'CameraWatchInterval', 'CameraWatchReportTeam'];
+const RETIRED_SETTINGS = ['InGameChatChannel', 'CameraWatch', 'CameraWatchInterval', 'CameraWatchReportTeam',
+    'ItemAvailableNotifyInGame', 'DisplayInformationEventInformation',
+    'VoiceGender'];
 
-async function removeRetiredNotificationSettings(client, guild, channel) {
-    const supported = client.readNotificationSettingsTemplate();
-
+async function removeRetiredSettings(client, guild, channel) {
     try {
         const messages = await channel.messages.fetch({ limit: 100 });
 
         for (const message of messages.values()) {
-            const setting = message.components.flatMap((row) => row.components)
+            const retired = message.components.flatMap((row) => row.components)
                 .map((component) => component.customId || '')
-                .filter((id) => id.startsWith('DiscordNotification'))
-                .map((id) => {
-                    try {
-                        return JSON.parse(id.replace('DiscordNotification', '')).setting;
-                    }
-                    catch (e) {
-                        return null;
-                    }
-                })[0];
+                .some((id) => id.startsWith('DiscordNotification') || RETIRED_SETTINGS.includes(id));
 
-            if ((setting && !supported.hasOwnProperty(setting)) ||
-                RETIRED_SETTINGS.some((customId) => hasComponent(message, customId))) {
-                await message.delete().catch(() => undefined);
-                continue;
-            }
-
-            /* The header picture of the section goes when no setting is left. */
+            /* The header picture of the event notification section. */
             const header = message.components.length === 0 && message.attachments.size !== 0 &&
                 [...message.attachments.values()].every((a) => `${a.name}`.startsWith('notification_settings_logo'));
-            if (header && Object.keys(supported).length === 0) await message.delete().catch(() => undefined);
+
+            if (retired || header) await message.delete().catch(() => undefined);
         }
     }
     catch (e) {
-        client.log(client.intlGet(null, 'warningCap'), `Could not remove the retired notification settings: ${e}`,
+        client.log(client.intlGet(null, 'warningCap'), `Could not remove the retired settings: ${e}`,
             'warn');
     }
 }
@@ -658,9 +559,8 @@ async function ensureAlarmAndTimeSettings(client, guild, channel) {
 async function removeDisabledInformationMessages(client, guild) {
     const instance = client.getInstance(guild.id);
 
-    if (!instance.generalSettings.displayInformationEventInformation || !MapEvents.enabled()) {
-        await DiscordMessages.deleteInformationMessage(guild.id, 'event');
-    }
+    /* The event section of older versions. */
+    await DiscordMessages.deleteInformationMessage(guild.id, 'event');
 
     if (!instance.generalSettings.displayInformationMonumentInformation) {
         await DiscordMessages.deleteInformationMessage(guild.id, 'monument');

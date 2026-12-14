@@ -57,7 +57,6 @@ function fakeRustplus(client, options = {}) {
             rustplus.infoCalls += 1;
             return options.valid ? { info: {} } : { error: 'not_found' };
         },
-        getMapMarkersAsync: async () => (options.valid ? { mapMarkers: {} } : { error: 'not_found' }),
         getTeamInfoAsync: async () => (options.valid ? { teamInfo: {} } : { error: 'not_found' }),
         getTimeAsync: async () => (options.valid ? { time: {} } : { error: 'not_found' }),
         isResponseValid: async (response) => !response.hasOwnProperty('error'),

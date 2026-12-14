@@ -24,14 +24,6 @@
 */
 
 /**
- * Notification channel flags for one notification setting.
- * @typedef {Object} NotificationSetting
- * @property {boolean} discord
- * @property {boolean} inGame
- * @property {boolean} voice
- */
-
-/**
  * General (per guild) settings as persisted in instances/<guildId>.json.
  * @typedef {Object} GeneralSettings
  * @property {string} language
@@ -65,10 +57,8 @@
  * @property {{category: (string|null), information: (string|null), servers: (string|null),
  *   settings: (string|null), commands: (string|null), teamchat: (string|null),
  *   switches: (string|null), switchGroups: (string|null), storageMonitors: (string|null),
- *   alarms: (string|null), activity: (string|null), trackers: (string|null),
- *   log: (string|null)}} channelId
+ *   alarms: (string|null), activity: (string|null), log: (string|null)}} channelId
  * @property {GeneralSettings} generalSettings
- * @property {Object<string, NotificationSetting>} notificationSettings
  * @property {Object<string, ServerEntry>} serverList
  * @property {{discordIds: string[]}} blacklist
  * @property {Array<{alias: string, value: string, index: number}>} aliases

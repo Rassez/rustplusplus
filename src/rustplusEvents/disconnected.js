@@ -57,9 +57,6 @@ module.exports = {
         clearTimeout(rustplus.operationalWatchdog);
         rustplus.operationalWatchdog = null;
 
-        /* Reset map markers, timers & arrays */
-        if (rustplus.mapMarkers) rustplus.mapMarkers.reset();
-
         /* Stop all custom timers */
         for (const [id, timer] of Object.entries(rustplus.timers)) timer.timer.stop();
 

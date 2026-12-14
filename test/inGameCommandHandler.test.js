@@ -57,11 +57,4 @@ Test.describe('in-game command handler', () => {
         for (const command of ['.time', '.pop', '.zeit', '.bev']) Assert.strictEqual(await run(command), true, command);
         Assert.deepStrictEqual(sent, ['TIME', 'POP', 'TIME', 'POP']);
     });
-
-    Test.it('ignores the map event commands while they are switched off', async () => {
-        const { sent, run } = setup();
-
-        Assert.strictEqual(await run('.cargo'), true);
-        Assert.deepStrictEqual(sent, []);
-    });
 });

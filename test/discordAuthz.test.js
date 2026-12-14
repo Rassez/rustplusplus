@@ -102,7 +102,6 @@ function fakeInstance(activeServer = null) {
                 storageMonitors: { 5: { name: 'Box', reachable: true, messageId: 'boxMessage' } }
             }
         },
-        trackers: {},
         teamChatColors: {},
         aliases: []
     };
@@ -242,37 +241,6 @@ Test.describe('modals', () => {
         const client = fakeClient(instance, events);
         await ModalHandler(client, modal('ServerEdit{"serverId":"gone"}', events, { ServerBattlemetricsId: '1' }));
         Assert.deepStrictEqual(events, ['deferUpdate']);
-    });
-
-    Test.it('custom timers accept positive whole seconds up to a week only', () => {
-        Assert.strictEqual(ModalHandler.parseTimerSeconds('600'), 600);
-        Assert.strictEqual(ModalHandler.parseTimerSeconds(' 900 '), 900);
-        Assert.strictEqual(ModalHandler.parseTimerSeconds(`${7 * 24 * 60 * 60}`), 7 * 24 * 60 * 60);
-        for (const value of ['0', '-5', '1e12', '12abc', '1.5', '', `${7 * 24 * 60 * 60 + 1}`, '999999999999']) {
-            Assert.strictEqual(ModalHandler.parseTimerSeconds(value), null, value);
-        }
-    });
-
-    Test.it('CustomTimersEdit keeps the current value for a negative or huge input', async () => {
-        const events = [];
-        const instance = fakeInstance();
-        const server = instance.serverList.serverId;
-        Object.assign(server, {
-            cargoShipEgressTimeMs: 1000, oilRigLockedCrateUnlockTimeMs: 2000, deepSeaMinWipeCooldownMs: 3000,
-            deepSeaMaxWipeCooldownMs: 4000, deepSeaWipeDurationMs: 5000
-        });
-        const client = fakeClient(instance, events);
-        await ModalHandler(client, modal('CustomTimersEdit{"serverId":"serverId"}', events, {
-            CargoShipEgressTime: '-10', OilRigCrateUnlockTime: '1000000000000', DeepSeaMinWipeCooldownTime: '60',
-            DeepSeaMaxWipeCooldownTime: 'abc', DeepSeaWipeDurationTime: '0'
-        }));
-
-        Assert.strictEqual(server.cargoShipEgressTimeMs, 1000);
-        Assert.strictEqual(server.oilRigLockedCrateUnlockTimeMs, 2000);
-        Assert.strictEqual(server.deepSeaMinWipeCooldownMs, 60000);
-        Assert.strictEqual(server.deepSeaMaxWipeCooldownMs, 4000);
-        Assert.strictEqual(server.deepSeaWipeDurationMs, 5000);
-        Assert.ok(events.includes('deferUpdate'));
     });
 });
 

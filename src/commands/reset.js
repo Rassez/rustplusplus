@@ -32,7 +32,6 @@ const SetupSwitches = require('../discordTools/SetupSwitches.js');
 const SetupSwitchGroups = require('../discordTools/SetupSwitchGroups.js');
 const SetupAlarms = require('../discordTools/SetupAlarms.js');
 const SetupStorageMonitors = require('../discordTools/SetupStorageMonitors.js');
-const SetupTrackers = require('../discordTools/SetupTrackers.js');
 const InstanceUtils = require('../util/instanceUtils.js');
 const LogChannelRelay = require('../util/logChannelRelay.js');
 const PermissionHandler = require('../handlers/permissionHandler.js');
@@ -96,10 +95,7 @@ module.exports = {
                 .setDescription(client.intlGet(guildId, 'commandsResetAlarmsDesc')))
             .addSubcommand(subcommand => subcommand
                 .setName('storagemonitors')
-                .setDescription(client.intlGet(guildId, 'commandsResetStorageMonitorsDesc')))
-            .addSubcommand(subcommand => subcommand
-                .setName('trackers')
-                .setDescription(client.intlGet(guildId, 'commandsResetTrackersDesc')));
+                .setDescription(client.intlGet(guildId, 'commandsResetStorageMonitorsDesc')));
     },
 
     async execute(client, interaction) {
@@ -152,8 +148,6 @@ module.exports = {
                     await SetupAlarms(client, rustplus);
                     await SetupStorageMonitors(client, rustplus);
                 }
-
-                await SetupTrackers(client, guild);
 
                 await PermissionHandler.resetPermissionsAllChannels(client, guild);
 
@@ -259,19 +253,6 @@ module.exports = {
                 client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'slashCommandValueChange', {
                     id: `${verifyId}`,
                     value: `storagemonitors`
-                }));
-            } break;
-
-            case 'trackers': {
-                await resetCategoryPermissions(client, guild, instance);
-
-                await SetupTrackers(client, guild);
-
-                await PermissionHandler.resetPermissionsAllChannels(client, guild);
-
-                client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'slashCommandValueChange', {
-                    id: `${verifyId}`,
-                    value: `trackers`
                 }));
             } break;
 

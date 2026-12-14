@@ -78,15 +78,9 @@ when a feature has to know whether the server answered at all.
 ## Map markers
 
 `getMapMarkers` used to list players, vending machines, Chinook 47, the cargo ship, crates, the patrol helicopter and the
-Traveling Vendor (`MapMarkers.types` in `src/structures/MapMarkers.js`). Against a live server on 2026-11-18 it returned
-**only player markers** (`{ "1": 3 }`): no vending machines, no events. The notifications built on them were removed in
-1.50.1 (`RustPlus.sendEvent()` only logs an event whose setting is gone); the Deep Sea is detected from vending machines
-outside the grid and has no data either. The Traveling Vendor (type 9) does not appear anymore either; its settings were
-removed in 1.50.3, so no event notification setting is left.
-
-The code stays, gated by `RPP_MAP_EVENTS_ENABLED` (default off, `src/util/mapEvents.js`): `MapMarkers.updateMapMarkers()`
-only tracks the players, the vending machine subscriptions do not run, the event commands and `/market` are off, the
-information channel has no event section. Setting it to `true` brings all of it back.
+Traveling Vendor. Against a live server on 2026-11-18 it returned **only player markers** (`{ "1": 3 }`), so everything
+built on the other markers (events, vending machine search, Deep Sea) was removed. The poll does not ask for the markers
+anymore; only `/map` with markers does, to draw the players.
 
 ## Monument names
 

@@ -23,20 +23,16 @@ const Discord = require('discord.js');
 const AlarmTexts = require('../util/alarmTexts.js');
 const Battlemetrics = require('../structures/Battlemetrics');
 const Config = require('../../config');
-const Constants = require('../util/constants.js');
 const CustomIds = require('../util/customIds.js');
 const DiscordEmbeds = require('../discordTools/discordEmbeds.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
-const DiscordModals = require('../discordTools/discordModals.js');
 const DiscordTools = require('../discordTools/discordTools.js');
 const DiscordVoice = require('../discordTools/discordVoice.js');
 const Keywords = require('../util/keywords.js');
-const Scrape = require('../util/scrape.js');
 const SmartSwitchGroupHandler = require('./smartSwitchGroupHandler.js');
 const StorageAlerts = require('../util/storageAlerts.js');
 const SwitchGroupSchedule = require('../util/switchGroupSchedule.js');
 const Timer = require('../util/timer.js');
-const TrackerInputParser = require('../util/trackerInputParser.js');
 const Utils = require('../util/utils.js');
 
 /*
@@ -50,31 +46,6 @@ function optionalField(interaction, customId) {
     catch (e) {
         return null;
     }
-}
-
-/* A custom timer is at most a week; anything longer, negative or not a whole number is ignored. */
-const MAX_TIMER_SECONDS = 7 * 24 * 60 * 60;
-
-/* Seconds of a custom timer field, or null when the text is not a positive whole number up to a week. */
-function parseTimerSeconds(text) {
-    if (typeof text !== 'string' || !/^\d+$/.test(text.trim())) return null;
-    const seconds = Number(text.trim());
-    if (!Number.isSafeInteger(seconds) || seconds <= 0 || seconds > MAX_TIMER_SECONDS) return null;
-    return seconds;
-}
-
-/* An answer after the form was acknowledged (deferred before a slow call) has to be a follow-up. */
-async function replyOrFollowUp(client, interaction, content) {
-    if (!interaction.deferred && !interaction.replied) return client.interactionReply(interaction, content);
-
-    try {
-        return await interaction.followUp(content);
-    }
-    catch (e) {
-        client.log(client.intlGet(null, 'errorCap'),
-            client.intlGet(null, 'interactionReplyFailed', { error: e }), 'error');
-    }
-    return undefined;
 }
 
 /* On (true) or off (false) of the group timer form: the choice, or the text of a form opened before 1.51.8. */
@@ -225,45 +196,7 @@ module.exports = async (client, interaction) => {
         return;
     }
 
-    if (interaction.customId.startsWith('CustomTimersEdit')) {
-        const ids = JSON.parse(interaction.customId.replace('CustomTimersEdit', ''));
-        const server = instance.serverList[ids.serverId];
-        const cargoShipEgressTime = parseTimerSeconds(interaction.fields.getTextInputValue('CargoShipEgressTime'));
-        const oilRigCrateUnlockTime = parseTimerSeconds(interaction.fields.getTextInputValue('OilRigCrateUnlockTime'));
-        const deepSeaMinWipeCooldown =
-            parseTimerSeconds(interaction.fields.getTextInputValue('DeepSeaMinWipeCooldownTime'));
-        const deepSeaMaxWipeCooldown =
-            parseTimerSeconds(interaction.fields.getTextInputValue('DeepSeaMaxWipeCooldownTime'));
-        const deepSeaWipeDuration = parseTimerSeconds(interaction.fields.getTextInputValue('DeepSeaWipeDurationTime'));
-
-        if (!server) {
-            await client.interactionDeferUpdate(interaction);
-            return;
-        }
-
-        if (cargoShipEgressTime && ((cargoShipEgressTime * 1000) !== server.cargoShipEgressTimeMs)) {
-            server.cargoShipEgressTimeMs = cargoShipEgressTime * 1000;
-        }
-        if (oilRigCrateUnlockTime && ((oilRigCrateUnlockTime * 1000) !== server.oilRigLockedCrateUnlockTimeMs)) {
-            server.oilRigLockedCrateUnlockTimeMs = oilRigCrateUnlockTime * 1000;
-        }
-        if (deepSeaMinWipeCooldown && ((deepSeaMinWipeCooldown * 1000) !== server.deepSeaMinWipeCooldownMs)) {
-            server.deepSeaMinWipeCooldownMs = deepSeaMinWipeCooldown * 1000;
-        }
-        if (deepSeaMaxWipeCooldown && ((deepSeaMaxWipeCooldown * 1000) !== server.deepSeaMaxWipeCooldownMs)) {
-            server.deepSeaMaxWipeCooldownMs = deepSeaMaxWipeCooldown * 1000;
-        }
-        if (deepSeaWipeDuration && ((deepSeaWipeDuration * 1000) !== server.deepSeaWipeDurationMs)) {
-            server.deepSeaWipeDurationMs = deepSeaWipeDuration * 1000;
-        }
-        client.setInstance(guildId, instance);
-
-        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
-            id: `${verifyId}`,
-            value: `${server.cargoShipEgressTimeMs}, ${server.oilRigLockedCrateUnlockTimeMs}, ${server.deepSeaMinWipeCooldownMs}, ${server.deepSeaMaxWipeCooldownMs}, ${server.deepSeaWipeDurationMs}`
-        }));
-    }
-    else if (interaction.customId.startsWith('ServerEdit')) {
+    if (interaction.customId.startsWith('ServerEdit')) {
         const ids = JSON.parse(interaction.customId.replace('ServerEdit', ''));
         const server = instance.serverList[ids.serverId];
         const battlemetricsId = interaction.fields.getTextInputValue('ServerBattlemetricsId');
@@ -308,9 +241,6 @@ module.exports = async (client, interaction) => {
         }));
 
         await DiscordMessages.sendServerMessage(interaction.guildId, ids.serverId);
-
-        /* To force search of player name via scrape */
-        client.battlemetricsIntervalCounter = 0;
     }
     else if (interaction.customId.startsWith('SmartSwitchEdit')) {
         const ids = JSON.parse(interaction.customId.replace('SmartSwitchEdit', ''));
@@ -510,275 +440,6 @@ module.exports = async (client, interaction) => {
             });
         }
     }
-    else if (interaction.customId.startsWith('TrackerEdit')) {
-        const ids = JSON.parse(interaction.customId.replace('TrackerEdit', ''));
-        const tracker = instance.trackers[ids.trackerId];
-        const trackerName = interaction.fields.getTextInputValue('TrackerName');
-        const trackerBattlemetricsId = interaction.fields.getTextInputValue('TrackerBattlemetricsId');
-        const trackerClanTag = interaction.fields.getTextInputValue('TrackerClanTag');
-
-        if (!tracker) {
-            await client.interactionDeferUpdate(interaction);
-            return;
-        }
-
-        tracker.name = trackerName;
-        if (trackerClanTag !== tracker.clanTag) {
-            tracker.clanTag = trackerClanTag;
-            client.battlemetricsIntervalCounter = 0;
-        }
-
-        if (Config.battlemetrics.enabled && trackerBattlemetricsId !== tracker.battlemetricsId) {
-            if (client.battlemetricsInstances.hasOwnProperty(trackerBattlemetricsId)) {
-                const bmInstance = client.battlemetricsInstances[trackerBattlemetricsId];
-                tracker.battlemetricsId = trackerBattlemetricsId;
-                tracker.serverId = `${bmInstance.server_ip}-${bmInstance.server_port}`;
-                tracker.img = Constants.DEFAULT_SERVER_IMG;
-                tracker.title = bmInstance.server_name;
-            }
-            else {
-                /* Acknowledged first: the Battlemetrics requests can take longer than Discord's 3 s. */
-                await client.interactionDeferUpdate(interaction);
-                const bmInstance = new Battlemetrics(trackerBattlemetricsId);
-                await bmInstance.setup();
-                if (bmInstance.lastUpdateSuccessful) {
-                    client.battlemetricsInstances[trackerBattlemetricsId] = bmInstance;
-                    tracker.battlemetricsId = trackerBattlemetricsId;
-                    tracker.serverId = `${bmInstance.server_ip}-${bmInstance.server_port}`;
-                    tracker.img = Constants.DEFAULT_SERVER_IMG;
-                    tracker.title = bmInstance.server_name;
-                }
-            }
-        }
-        client.setInstance(guildId, instance);
-
-        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
-            id: `${verifyId}`,
-            value: `${trackerName}, ${tracker.battlemetricsId}, ${tracker.clanTag}`
-        }));
-
-        await DiscordMessages.sendTrackerMessage(interaction.guildId, ids.trackerId);
-    }
-    else if (interaction.customId.startsWith('TrackerAddPlayer')) {
-        const ids = JSON.parse(interaction.customId.replace('TrackerAddPlayer', ''));
-        const tracker = instance.trackers[ids.trackerId];
-        const input = (optionalField(interaction, 'TrackerAddPlayerId') || '').trim();
-
-        if (!tracker) {
-            await client.interactionDeferUpdate(interaction);
-            return;
-        }
-
-        /* Players picked from the online / offline choices (Battlemetrics ids). */
-        const picked = [];
-        for (const customId of ['TrackerAddPlayerOnline0', 'TrackerAddPlayerOnline1', 'TrackerAddPlayerOnline2',
-            'TrackerAddPlayerOnline3', 'TrackerAddPlayerOffline']) {
-            try {
-                picked.push(...interaction.fields.getStringSelectValues(customId));
-            }
-            catch (e) {
-                /* Not in this form. */
-            }
-        }
-
-        const pickedBmInstance = client.battlemetricsInstances[tracker.battlemetricsId];
-        const added = [];
-        for (const playerId of picked) {
-            if (tracker.players.some(e => e.playerId === playerId)) continue;
-            /* Offline players since the wipe are not in the players Battlemetrics sent with the server. */
-            const sinceWipe = pickedBmInstance ? (pickedBmInstance.getCachedPlayersSinceWipe() || []) : [];
-            const sinceWipePlayer = sinceWipe.find(e => e.id === playerId);
-            const name = pickedBmInstance && pickedBmInstance.players.hasOwnProperty(playerId) ?
-                pickedBmInstance.players[playerId]['name'] : sinceWipePlayer ? sinceWipePlayer.name : '-';
-            tracker.players.push({ name: name, steamId: null, playerId: playerId });
-            added.push(playerId);
-        }
-
-        if (added.length !== 0) {
-            client.setInstance(interaction.guildId, instance);
-            client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
-                id: `${verifyId}`,
-                value: added.join(', ')
-            }));
-        }
-
-        if (input === '') {
-            if (added.length !== 0) await DiscordMessages.sendTrackerMessage(interaction.guildId, ids.trackerId);
-            client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'userModalInteractionSuccess', {
-                id: `${verifyId}`
-            }));
-            await client.interactionDeferUpdate(interaction);
-            return;
-        }
-
-        const parsedInput = TrackerInputParser.parseTrackerPlayerInput(input);
-        if (!parsedInput.valid) {
-            if (added.length !== 0) await DiscordMessages.sendTrackerMessage(interaction.guildId, ids.trackerId);
-            const str = client.intlGet(interaction.guildId, 'trackerPlayerInputInvalid');
-            await client.interactionReply(interaction, DiscordEmbeds.getActionInfoEmbed(1, str));
-            return;
-        }
-
-        let id = parsedInput.value;
-        let isSteamId64 = parsedInput.type === 'steamId';
-
-        /* Acknowledged first: the Steam profile is scraped below, which can take longer than Discord's 3 s. */
-        if (parsedInput.type === 'steamVanityUrl' || isSteamId64) {
-            await client.interactionDeferUpdate(interaction);
-        }
-
-        if (parsedInput.type === 'steamVanityUrl') {
-            const resolvedSteamId = await Scrape.scrapeSteamIdFromVanity(client, parsedInput.value);
-            if (!resolvedSteamId) {
-                if (added.length !== 0) await DiscordMessages.sendTrackerMessage(interaction.guildId, ids.trackerId);
-                const str = client.intlGet(interaction.guildId, 'trackerPlayerInputInvalid');
-                await replyOrFollowUp(client, interaction, DiscordEmbeds.getActionInfoEmbed(1, str));
-                return;
-            }
-
-            id = resolvedSteamId;
-            isSteamId64 = true;
-        }
-
-        const bmInstance = client.battlemetricsInstances[tracker.battlemetricsId];
-
-        if ((isSteamId64 && tracker.players.some(e => e.steamId === id)) ||
-            (!isSteamId64 && tracker.players.some(e => e.playerId === id))) {
-            if (added.length !== 0) await DiscordMessages.sendTrackerMessage(interaction.guildId, ids.trackerId);
-            await client.interactionDeferUpdate(interaction);
-            return;
-        }
-
-        let name = null;
-        let steamId = null;
-        let playerId = null;
-
-        if (isSteamId64) {
-            steamId = id;
-            name = await Scrape.scrapeSteamProfileName(client, id);
-
-            if (name && bmInstance) {
-                playerId = Object.keys(bmInstance.players).find(e => bmInstance.players[e]['name'] === name);
-                if (!playerId) playerId = null;
-            }
-        }
-        else {
-            playerId = id;
-            if (bmInstance && bmInstance.players.hasOwnProperty(id)) {
-                name = bmInstance.players[id]['name'];
-            }
-            else {
-                name = '-';
-            }
-        }
-
-        tracker.players.push({
-            name: name,
-            steamId: steamId,
-            playerId: playerId
-        });
-        client.setInstance(interaction.guildId, instance);
-
-        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
-            id: `${verifyId}`,
-            value: `${id}`
-        }));
-
-        await DiscordMessages.sendTrackerMessage(interaction.guildId, ids.trackerId);
-    }
-    else if (interaction.customId.startsWith('TrackerRemovePlayer')) {
-        const ids = JSON.parse(interaction.customId.replace('TrackerRemovePlayer', ''));
-        const tracker = instance.trackers[ids.trackerId];
-        const input = (optionalField(interaction, 'TrackerRemovePlayerId') || '').trim();
-
-        if (!tracker) {
-            await client.interactionDeferUpdate(interaction);
-            return;
-        }
-
-        /* Players picked from the choices of the players in the tracker. */
-        const picked = new Set();
-        for (let i = 0; i < 4; i++) {
-            try {
-                for (const key of interaction.fields.getStringSelectValues(`TrackerRemovePlayerPick${i}`)) {
-                    picked.add(key);
-                }
-            }
-            catch (e) {
-                /* Not in this form. */
-            }
-        }
-
-        const pickedRemoved = tracker.players.filter(e => picked.has(DiscordModals.trackerPlayerKey(e)));
-        if (pickedRemoved.length !== 0) {
-            tracker.players = tracker.players.filter(e => !picked.has(DiscordModals.trackerPlayerKey(e)));
-            client.setInstance(interaction.guildId, instance);
-            client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
-                id: `${verifyId}`,
-                value: pickedRemoved.map(e => e.steamId || e.playerId || e.name).join(', ')
-            }));
-        }
-
-        if (input === '') {
-            if (pickedRemoved.length !== 0) {
-                await DiscordMessages.sendTrackerMessage(interaction.guildId, ids.trackerId);
-            }
-            client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'userModalInteractionSuccess', {
-                id: `${verifyId}`
-            }));
-            await client.interactionDeferUpdate(interaction);
-            return;
-        }
-
-        const parsedInput = TrackerInputParser.parseTrackerPlayerInput(input);
-        let id = parsedInput.valid ? parsedInput.value : parsedInput.normalizedInput;
-        let isSteamId64 = parsedInput.valid ? parsedInput.type === 'steamId' : false;
-        let useRawRemoval = !parsedInput.valid;
-        if (parsedInput.valid && parsedInput.type === 'steamVanityUrl') {
-            /* Acknowledged first: resolving the vanity URL can take longer than Discord's 3 s. */
-            await client.interactionDeferUpdate(interaction);
-            const resolvedSteamId = await Scrape.scrapeSteamIdFromVanity(client, parsedInput.value);
-            if (resolvedSteamId) {
-                id = resolvedSteamId;
-                isSteamId64 = true;
-            }
-            else {
-                useRawRemoval = true;
-                id = parsedInput.normalizedInput;
-                isSteamId64 = false;
-            }
-        }
-
-        const previousLength = tracker.players.length;
-
-        if (useRawRemoval) {
-            tracker.players = tracker.players.filter(e => e.steamId !== id && e.playerId !== id);
-        }
-        else if (isSteamId64) {
-            tracker.players = tracker.players.filter(e => e.steamId !== id);
-        }
-        else {
-            tracker.players = tracker.players.filter(e => e.playerId !== id);
-        }
-
-        if (useRawRemoval && previousLength === tracker.players.length) {
-            if (pickedRemoved.length !== 0) {
-                await DiscordMessages.sendTrackerMessage(interaction.guildId, ids.trackerId);
-            }
-            const str = client.intlGet(interaction.guildId, 'trackerPlayerInputInvalid');
-            await replyOrFollowUp(client, interaction, DiscordEmbeds.getActionInfoEmbed(1, str));
-            return;
-        }
-
-        client.setInstance(interaction.guildId, instance);
-
-        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
-            id: `${verifyId}`,
-            value: `${id}`
-        }));
-
-        await DiscordMessages.sendTrackerMessage(interaction.guildId, ids.trackerId);
-    }
 
     client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'userModalInteractionSuccess', {
         id: `${verifyId}`
@@ -786,5 +447,3 @@ module.exports = async (client, interaction) => {
 
     await client.interactionDeferUpdate(interaction);
 }
-
-module.exports.parseTimerSeconds = parseTimerSeconds;

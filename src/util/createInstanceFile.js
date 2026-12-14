@@ -23,7 +23,6 @@ const Fs = require('fs');
 const Path = require('path');
 
 const InstanceUtils = require('../util/instanceUtils.js');
-const Constants = require('./constants.js');
 const RustPlusSync = require('./rustplusSync.js');
 
 require('./types.js');
@@ -41,27 +40,23 @@ module.exports = (client, guild) => {
             firstTime: true,
             role: null,
             generalSettings: client.readGeneralSettingsTemplate(),
-            notificationSettings: client.readNotificationSettingsTemplate(),
             channelId: {
                 category: null,
                 information: null,
                 servers: null,
                 settings: null,
                 commands: null,
-                events: null,
                 teamchat: null,
                 switches: null,
                 switchGroups: null,
                 alarms: null,
                 storageMonitors: null,
                 activity: null,
-                trackers: null,
                 log: null
             },
             informationMessageId: {
                 map: null,
                 server: null,
-                event: null,
                 team: null,
                 battlemetricsPlayers: null,
                 monument: null
@@ -69,12 +64,6 @@ module.exports = (client, guild) => {
             activeServer: null,
             serverList: {},
             serverListLite: {},
-            trackers: {},
-            marketSubscriptionList: {
-                all: [],
-                buy: [],
-                sell: []
-            },
             teamChatColors: {},
             blacklist: {
                 discordIds: [],
@@ -110,37 +99,6 @@ module.exports = (client, guild) => {
             }
         }
 
-        if (!instance.hasOwnProperty('notificationSettings')) {
-            instance.notificationSettings = client.readNotificationSettingsTemplate();
-        }
-        else {
-            const notificationSettings = client.readNotificationSettingsTemplate();
-
-            for (const [key, value] of Object.entries(notificationSettings)) {
-                if (!instance.notificationSettings.hasOwnProperty(key)) {
-                    instance.notificationSettings[key] = value;
-                }
-                else {
-                    for (const [setting, settingValue] of Object.entries(value)) {
-                        if (!instance.notificationSettings[key].hasOwnProperty(setting)) {
-                            instance.notificationSettings[key][setting] = settingValue;
-                        }
-                    }
-                }
-            }
-
-            /*
-                Settings of events that are no longer supported were removed from the template, but they stay in
-                the instance file. Drop them, otherwise the settings channel keeps posting titles without a
-                translation (the setting name is used as translation id).
-            */
-            for (const key of Object.keys(instance.notificationSettings)) {
-                if (!notificationSettings.hasOwnProperty(key)) {
-                    delete instance.notificationSettings[key];
-                }
-            }
-        }
-
         if (!instance.hasOwnProperty('channelId')) {
             instance.channelId = {
                 category: null,
@@ -148,14 +106,12 @@ module.exports = (client, guild) => {
                 servers: null,
                 settings: null,
                 commands: null,
-                events: null,
                 teamchat: null,
                 switches: null,
                 switchGroups: null,
                 alarms: null,
                 storageMonitors: null,
                 activity: null,
-                trackers: null,
                 log: null
             }
         }
@@ -165,14 +121,12 @@ module.exports = (client, guild) => {
             if (!instance.channelId.hasOwnProperty('servers')) instance.channelId.servers = null;
             if (!instance.channelId.hasOwnProperty('settings')) instance.channelId.settings = null;
             if (!instance.channelId.hasOwnProperty('commands')) instance.channelId.commands = null;
-            if (!instance.channelId.hasOwnProperty('events')) instance.channelId.events = null;
             if (!instance.channelId.hasOwnProperty('teamchat')) instance.channelId.teamchat = null;
             if (!instance.channelId.hasOwnProperty('switches')) instance.channelId.switches = null;
             if (!instance.channelId.hasOwnProperty('switchGroups')) instance.channelId.switchGroups = null;
             if (!instance.channelId.hasOwnProperty('alarms')) instance.channelId.alarms = null;
             if (!instance.channelId.hasOwnProperty('storageMonitors')) instance.channelId.storageMonitors = null;
             if (!instance.channelId.hasOwnProperty('activity')) instance.channelId.activity = null;
-            if (!instance.channelId.hasOwnProperty('trackers')) instance.channelId.trackers = null;
             if (!instance.channelId.hasOwnProperty('log')) instance.channelId.log = null;
         }
 
@@ -180,7 +134,6 @@ module.exports = (client, guild) => {
             instance.informationMessageId = {
                 map: null,
                 server: null,
-                event: null,
                 team: null,
                 battlemetricsPlayers: null,
                 monument: null
@@ -189,7 +142,6 @@ module.exports = (client, guild) => {
         else {
             if (!instance.informationMessageId.hasOwnProperty('map')) instance.informationMessageId.map = null;
             if (!instance.informationMessageId.hasOwnProperty('server')) instance.informationMessageId.server = null;
-            if (!instance.informationMessageId.hasOwnProperty('event')) instance.informationMessageId.event = null;
             if (!instance.informationMessageId.hasOwnProperty('team')) instance.informationMessageId.team = null;
             if (!instance.informationMessageId.hasOwnProperty('battlemetricsPlayers'))
                 instance.informationMessageId.battlemetricsPlayers = null;
@@ -199,19 +151,10 @@ module.exports = (client, guild) => {
         if (!instance.hasOwnProperty('activeServer')) instance.activeServer = null;
         if (!instance.hasOwnProperty('serverList')) instance.serverList = {};
         if (!instance.hasOwnProperty('serverListLite')) instance.serverListLite = {};
-        if (!instance.hasOwnProperty('trackers')) instance.trackers = {};
         /* Servers that were removed in Discord, so the account state cannot adopt them again. */
         if (!instance.hasOwnProperty('deletedServers')) instance.deletedServers = {};
         /* Devices that were removed in Discord, per server id, so the account state cannot adopt them again. */
         if (!instance.hasOwnProperty('deletedDevices')) instance.deletedDevices = {};
-        if (!instance.hasOwnProperty('marketSubscriptionList')) instance.marketSubscriptionList = {
-            all: [],
-            buy: [],
-            sell: []
-        }
-        if (!instance.marketSubscriptionList.hasOwnProperty('all')) instance.marketSubscriptionList['all'] = [];
-        if (!instance.marketSubscriptionList.hasOwnProperty('buy')) instance.marketSubscriptionList['buy'] = [];
-        if (!instance.marketSubscriptionList.hasOwnProperty('sell')) instance.marketSubscriptionList['sell'] = [];
         if (!instance.hasOwnProperty('teamChatColors')) instance.teamChatColors = {};
         if (!instance.hasOwnProperty('blacklist')) instance.blacklist = {
             discordIds: [],
@@ -243,21 +186,6 @@ module.exports = (client, guild) => {
         /* The pairing id (uuid) of the server, resolved from the Rust+ login file when it is missing. */
         if (!content.hasOwnProperty('guid')) content.guid = null;
         if (!content.hasOwnProperty('customCameraGroups')) content.customCameraGroups = {};
-        if (!content.hasOwnProperty('cargoShipEgressTimeMs')) {
-            content.cargoShipEgressTimeMs = Constants.DEFAULT_CARGO_SHIP_EGRESS_TIME_MS;
-        }
-        if (!content.hasOwnProperty('oilRigLockedCrateUnlockTimeMs')) {
-            content.oilRigLockedCrateUnlockTimeMs = Constants.DEFAULT_OIL_RIG_LOCKED_CRATE_UNLOCK_TIME_MS;
-        }
-        if (!content.hasOwnProperty('deepSeaMinWipeCooldownMs')) {
-            content.deepSeaMinWipeCooldownMs = Constants.DEFAULT_DEEP_SEA_MIN_WIPE_COOLDOWN_MS;
-        }
-        if (!content.hasOwnProperty('deepSeaMaxWipeCooldownMs')) {
-            content.deepSeaMaxWipeCooldownMs = Constants.DEFAULT_DEEP_SEA_MAX_WIPE_COOLDOWN_MS;
-        }
-        if (!content.hasOwnProperty('deepSeaWipeDurationMs')) {
-            content.deepSeaWipeDurationMs = Constants.DEFAULT_DEEP_SEA_WIPE_DURATION_MS;
-        }
     }
 
     /*

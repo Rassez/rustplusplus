@@ -284,7 +284,6 @@ module.exports = {
         if (dropIfNotCurrent(client, rustplus, 'after the first poll')) return;
 
         rustplus.restorePersistentRuntimeState();
-        rustplus.persistMapMarkersRuntimeState();
 
         /*
             Start both timers here and together: the setup above awaits Discord and the game server, and the 'disconnected'

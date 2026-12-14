@@ -89,7 +89,6 @@ class DiscordBot extends Discord.Client {
         this.battlemetricsInstances = new Object();
 
         this.battlemetricsIntervalId = null;
-        this.battlemetricsIntervalCounter = 0;
 
         this.credentialsExpiryIntervalId = null;
 
@@ -379,11 +378,6 @@ class DiscordBot extends Discord.Client {
         InstanceUtils.writeInstanceFile(guildId, instance);
     }
 
-    readNotificationSettingsTemplate() {
-        return JSON.parse(Fs.readFileSync(
-            Path.join(__dirname, '..', 'templates/notificationSettingsTemplate.json'), 'utf8'));
-    }
-
     readGeneralSettingsTemplate() {
         return JSON.parse(Fs.readFileSync(
             Path.join(__dirname, '..', 'templates/generalSettingsTemplate.json'), 'utf8'));
@@ -475,17 +469,6 @@ class DiscordBot extends Discord.Client {
         return ((JSON.stringify(this.rustplusMaps[guildId])) !== (JSON.stringify(map.jpgImage)));
     }
 
-    findAvailableTrackerId(guildId) {
-        const instance = this.getInstance(guildId);
-
-        while (true) {
-            const randomNumber = Math.floor(Math.random() * 1000);
-            if (!instance.trackers.hasOwnProperty(randomNumber)) {
-                return randomNumber;
-            }
-        }
-    }
-
     findAvailableGroupId(guildId, serverId) {
         const instance = this.getInstance(guildId);
 
@@ -551,22 +534,6 @@ class DiscordBot extends Discord.Client {
                             activeInstances.push(bmInstance.id);
                             this.battlemetricsInstances[bmInstance.id] = bmInstance;
                         }
-                    }
-                }
-            }
-
-            for (const [trackerId, content] of Object.entries(instance.trackers)) {
-                if (!activeInstances.includes(content.battlemetricsId)) {
-                    activeInstances.push(content.battlemetricsId);
-                    if (this.battlemetricsInstances.hasOwnProperty(content.battlemetricsId)) {
-                        /* Update */
-                        await this.battlemetricsInstances[content.battlemetricsId].evaluation();
-                    }
-                    else {
-                        /* Add */
-                        const bmInstance = new Battlemetrics(content.battlemetricsId);
-                        await bmInstance.setup();
-                        this.battlemetricsInstances[content.battlemetricsId] = bmInstance;
                     }
                 }
             }

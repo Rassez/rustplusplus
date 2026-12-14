@@ -32,7 +32,6 @@ function fakeInstance(activeServer, serverList) {
     return {
         activeServer: activeServer,
         serverList: serverList,
-        trackers: {},
         generalSettings: {
             displayInformationBattlemetricsAllOnlinePlayers: false,
         },
@@ -47,7 +46,6 @@ function fakeInstance(activeServer, serverList) {
 
 function fakeClient(instance) {
     return {
-        battlemetricsIntervalCounter: 1,
         battlemetricsInstances: {},
         rustplusInstances: {},
         guilds: {

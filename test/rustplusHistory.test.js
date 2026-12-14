@@ -321,7 +321,7 @@ Test.describe('RustPlusHistory.refresh', () => {
             servers: [{ id: SERVER_ID, name: "Captain's Quarters", playerToken: 42, devices: [] }],
         });
 
-        const instance = { activeServer: null, serverList: {}, trackers: {} };
+        const instance = { activeServer: null, serverList: {} };
         const client = fakeClient(instance);
 
         /* No pairing notifications, the server list of the account is enough to adopt the server. */
@@ -353,7 +353,7 @@ Test.describe('RustPlusHistory.refresh', () => {
     Test.it('leaves the instance alone when the account has nothing to adopt', async (t) => {
         stubAuth(t, { steamId: STEAM_ID, token: 'test-token', servers: [] });
 
-        const instance = { activeServer: null, serverList: {}, trackers: {} };
+        const instance = { activeServer: null, serverList: {} };
         const client = fakeClient(instance);
 
         await RustPlusHistory.refresh(client, async () => [], async () => ({ servers: [] }));
@@ -366,7 +366,7 @@ Test.describe('RustPlusHistory.refresh', () => {
     Test.it('does nothing when no login is stored at all', async (t) => {
         stubAuth(t, null);
 
-        const instance = { activeServer: null, serverList: {}, trackers: {} };
+        const instance = { activeServer: null, serverList: {} };
         const client = fakeClient(instance);
 
         await RustPlusHistory.refresh(client, async () => [], async () => ({ servers: [] }));
@@ -382,7 +382,7 @@ Test.describe('RustPlusHistory.refresh', () => {
     Test.it('adopts a server from the history even when the app does not list it', async (t) => {
         stubAuth(t, { steamId: STEAM_ID, token: 'test-token', servers: [] });
 
-        const instance = { activeServer: null, serverList: {}, trackers: {} };
+        const instance = { activeServer: null, serverList: {} };
         const client = fakeClient(instance);
 
         await RustPlusHistory.refresh(client, async () => [serverPairEntry(1234, 7, '2026-11-07T16:28:10.0000000+00:00')],
@@ -413,7 +413,6 @@ Test.describe('RustPlusHistory.refresh', () => {
                     storageMonitors: {},
                 },
             },
-            trackers: {},
         };
         const client = fakeClient(instance);
 
@@ -444,7 +443,6 @@ Test.describe('RustPlusHistory.refresh', () => {
                         storageMonitors: {},
                     },
                 },
-                trackers: {},
             },
         };
     }
@@ -541,7 +539,7 @@ Test.describe('RustPlusHistory.refresh', () => {
     Test.it('adopts the history when the account state is refused', async (t) => {
         stubAuth(t, { steamId: STEAM_ID, token: 'test-token', servers: [] });
 
-        const instance = { activeServer: null, serverList: {}, serverListLite: {}, deletedServers: {}, trackers: {} };
+        const instance = { activeServer: null, serverList: {}, serverListLite: {}, deletedServers: {} };
         const client = fakeClient(instance);
 
         const refused = async () => {
@@ -559,7 +557,7 @@ Test.describe('RustPlusHistory.refresh', () => {
     Test.it('does not ask for a refused account state on every run', async (t) => {
         stubAuth(t, { steamId: STEAM_ID, token: 'test-token', servers: [] });
 
-        const client = fakeClient({ activeServer: null, serverList: {}, trackers: {} });
+        const client = fakeClient({ activeServer: null, serverList: {} });
         let syncReads = 0;
 
         const refused = async () => {
@@ -593,7 +591,6 @@ Test.describe('RustPlusHistory.refresh', () => {
                     storageMonitors: {},
                 },
             },
-            trackers: {},
         };
         const client = fakeClient(instance);
 
@@ -686,7 +683,7 @@ Test.describe('RustPlusHistory.refresh', () => {
     Test.it('reports a death once and only after the recorded one', async (t) => {
         stubAuth(t, { steamId: STEAM_ID, token: 'test-token', servers: [] });
 
-        const instance = { activeServer: null, serverList: {}, trackers: {} };
+        const instance = { activeServer: null, serverList: {} };
         const client = fakeClient(instance);
         const history = async () => [deathEntry('You were killed by JS8', '2026-11-09T02:06:11.5464213+00:00')];
 
@@ -739,7 +736,7 @@ Test.describe('RustPlusHistory.refresh', () => {
             throw error;
         };
 
-        const client = fakeClient({ activeServer: null, serverList: {}, trackers: {} });
+        const client = fakeClient({ activeServer: null, serverList: {} });
         await RustPlusHistory.refresh(client, history, async () => ({ servers: [] }));
 
         Assert.strictEqual(renewals, 0, 'one rejected read is no proof of a dead token');
@@ -778,7 +775,7 @@ Test.describe('RustPlusHistory.refresh', () => {
             return [];
         };
 
-        const client = fakeClient({ activeServer: null, serverList: {}, trackers: {} });
+        const client = fakeClient({ activeServer: null, serverList: {} });
         await RustPlusHistory.refresh(client, history, async () => ({ servers: [] }));
         Assert.strictEqual(renewals, 0);
 
@@ -816,7 +813,7 @@ Test.describe('RustPlusHistory.refresh', () => {
             throw error;
         };
 
-        const client = fakeClient({ activeServer: null, serverList: {}, trackers: {} });
+        const client = fakeClient({ activeServer: null, serverList: {} });
         const rebuilds = [];
 
         client.rustplusInstances[GUILD_ID] = {
@@ -867,7 +864,7 @@ Test.describe('RustPlusHistory.refresh', () => {
             return [];
         };
 
-        const client = fakeClient({ activeServer: null, serverList: {}, trackers: {} });
+        const client = fakeClient({ activeServer: null, serverList: {} });
 
         await RustPlusHistory.refresh(client, history, async () => ({ servers: [] }));
         Assert.strictEqual(renewals, 0, 'one 403 is no proof of a dead token');
@@ -905,7 +902,6 @@ Test.describe('RustPlusHistory.refresh', () => {
         const instance = {
             activeServer: SERVER_ID,
             serverList: { [SERVER_ID]: { serverIp: 'relay-' + SERVER_ID, appPort: 28082, steamId: STEAM_ID, playerToken: 42 } },
-            trackers: {},
         };
 
         const client = fakeClient(instance);
@@ -952,7 +948,7 @@ Test.describe('RustPlusHistory.refresh', () => {
             return [];
         };
 
-        const client = fakeClient({ activeServer: null, serverList: {}, trackers: {} });
+        const client = fakeClient({ activeServer: null, serverList: {} });
 
         await RustPlusHistory.refresh(client, history, async () => ({ servers: [] }));
         fail = false;
@@ -988,7 +984,7 @@ Test.describe('RustPlusHistory.refresh', () => {
             throw error;
         };
 
-        const client = fakeClient({ activeServer: null, serverList: {}, trackers: {} });
+        const client = fakeClient({ activeServer: null, serverList: {} });
 
         await RustPlusHistory.refresh(client, history, async () => ({ servers: [] }));
         await RustPlusHistory.refresh(client, history, async () => ({ servers: [] }));
@@ -1012,7 +1008,7 @@ Test.describe('RustPlusHistory.refresh', () => {
         let calls = 0;
         const fetchSync = async () => { calls += 1; return { servers: [] }; };
 
-        const instance = { activeServer: null, serverList: {}, trackers: {} };
+        const instance = { activeServer: null, serverList: {} };
         const client = fakeClient(instance);
 
         await RustPlusHistory.refresh(client, async () => [], fetchSync);
@@ -1035,7 +1031,7 @@ Test.describe('RustPlusHistory.refresh', () => {
         let calls = 0;
         const fetchSync = async () => { calls += 1; return { servers: [] }; };
 
-        const instance = { activeServer: null, serverList: {}, trackers: {} };
+        const instance = { activeServer: null, serverList: {} };
         const client = fakeClient(instance);
 
         await RustPlusHistory.refresh(client, async () => [], fetchSync);

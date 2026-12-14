@@ -113,12 +113,6 @@ module.exports = {
         raidQuietMinutes: envInt('RPP_RAID_QUIET_MINUTES', 30, 1),
         /* Escalation: the second trigger of the same alarm within 5 minutes mentions @everyone. */
         alarmEscalationEnabled: envBool('RPP_ALARM_ESCALATION', true),
-        /*
-            Map events (cargo ship, patrol helicopter, chinook, oil rigs, vending machines, deep sea, traveling vendor).
-            Facepunch's Rust+ API stopped sending these markers (2026-11-18), so the code that uses them does not run
-            unless this is true - for the day they come back.
-        */
-        mapEventsEnabled: envBool('RPP_MAP_EVENTS_ENABLED', false),
         /* Where the device images are linked from (util/deviceImages.js); empty = this repository on GitHub. */
         imageBaseUrl: process.env.RPP_IMAGE_BASE_URL || '',
         /* Warn this many hours before a tool cupboard (with a storage monitor) runs out of upkeep. 0 = off. */

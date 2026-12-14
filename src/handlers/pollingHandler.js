@@ -20,8 +20,6 @@
 
 const Info = require('../structures/Info');
 const InformationHandler = require('../handlers/informationHandler.js');
-const MapMarkers = require('../structures/MapMarkers.js');
-const MapEvents = require('../util/mapEvents.js');
 const SmartAlarmHandler = require('../handlers/smartAlarmHandler.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
 const RaidHandler = require('../handlers/raidHandler.js');
@@ -32,7 +30,6 @@ const Team = require('../structures/Team');
 const TeamHandler = require('../handlers/teamHandler.js');
 const Time = require('../structures/Time');
 const TimeHandler = require('../handlers/timeHandler.js');
-const VendingMachines = require('../handlers/vendingMachineHandler.js');
 const WithTimeout = require('../util/withTimeout.js');
 
 /*
@@ -291,8 +288,8 @@ module.exports = {
     /* One poll cycle, true when every request of the cycle was answered. */
     poll: async function (rustplus, client) {
         /*
-            Poll information such as info, mapMarkers, teamInfo and time. A lone timeout is a warning: the next tick asks
-            again and several failed polls in a row rebuild the connection (updatePollHealth).
+            Poll information such as info, teamInfo and time. A lone timeout is a warning: the next tick asks again and
+            several failed polls in a row rebuild the connection (updatePollHealth).
         */
         const options = { timeoutIsWarning: true };
 
@@ -306,9 +303,6 @@ module.exports = {
         let info = await rustplus.getInfoAsync();
         if (!(await rustplus.isResponseValid(info, options))) return false;
         if (stale()) return false;
-        let mapMarkers = await rustplus.getMapMarkersAsync();
-        if (!(await rustplus.isResponseValid(mapMarkers, options))) return false;
-        if (stale()) return false;
         let teamInfo = await rustplus.getTeamInfoAsync();
         if (!(await rustplus.isResponseValid(teamInfo, options))) return false;
         if (stale()) return false;
@@ -320,11 +314,10 @@ module.exports = {
             rustplus.info = new Info(info.info);
             rustplus.time = new Time(time.time, rustplus, client);
             rustplus.team = new Team(teamInfo.teamInfo, rustplus);
-            rustplus.mapMarkers = new MapMarkers(mapMarkers.mapMarkers, rustplus, client);
             rustplus.restorePersistentRuntimeState();
         }
 
-        await module.exports.handlers(rustplus, client, info, mapMarkers, teamInfo, time);
+        await module.exports.handlers(rustplus, client, info, teamInfo, time);
         if (stale()) return false;
 
         rustplus.isFirstPoll = false;
@@ -332,7 +325,7 @@ module.exports = {
         return true;
     },
 
-    handlers: async function (rustplus, client, info, mapMarkers, teamInfo, time) {
+    handlers: async function (rustplus, client, info, teamInfo, time) {
         /* A cycle released by the watchdog stops between the handlers (see poll). */
         const cycleId = rustplus.pollCycleId;
         const stale = () => rustplus.isDeleted || rustplus.pollCycleId !== cycleId;
@@ -363,16 +356,9 @@ module.exports = {
         if (stale()) return;
         await runHandler(rustplus, client, 'the time', () => TimeHandler.handler(rustplus, client, time.time));
         if (stale()) return;
-        /* Vending machine subscriptions: the API sends no vending machines anymore (util/mapEvents.js). */
-        if (MapEvents.enabled()) {
-            await runHandler(rustplus, client, 'the vending machines',
-                () => VendingMachines.handler(rustplus, client, mapMarkers.mapMarkers));
-            if (stale()) return;
-        }
 
         rustplus.time.updateTime(time.time);
         rustplus.info.updateInfo(info.info);
-        rustplus.mapMarkers.updateMapMarkers(mapMarkers.mapMarkers);
 
         /*
             The information embeds and the storage monitors run in their own cycle (handlers/backgroundHandler.js):
