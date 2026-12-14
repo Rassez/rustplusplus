@@ -1,6 +1,6 @@
 # Commands Documentation
 
-> Commands can be executed via Discord or In-Game Chat. To be able to run Slash Commands in Discord, you need to be part of the designated Discord Role for the bot. If no role is set for the bot then everyone should be able to use the Slash Commands by default. To be able to run In-Game Commands, you need to be in the same In-Game Team (or Clan) as the hoster. In-Game Commands can only be run from the In-Game Team Chat or Clan Chat, not global chat. Which of the two is used by the bot is configured with the `In-Game Chat Channel` setting in the `settings` Channel (see [Discord Text Channels](discord_text_channels.md#clanchat-channel)). You can also run In-Game commands from the Discord Text-Channel `commands`. In-Game commands start with the prefix set in the `settings` Channel, `!` by default (the examples below use `!`).
+> Commands can be executed via Discord or In-Game Chat. To be able to run Slash Commands in Discord, you need to be part of the designated Discord Role for the bot. If no role is set for the bot then everyone should be able to use the Slash Commands by default. To be able to run In-Game Commands, you need to be in the same In-Game Team as the hoster. In-Game Commands can only be run from the In-Game Team Chat, not global chat. You can also run In-Game commands from the Discord Text-Channel `commands`. In-Game commands start with the prefix set in the `settings` Channel, `!` by default (the examples below use `!`).
 
 > **Administrator-only commands:** `/whitelist`, `/blacklist`, `/ingameaccess` and `/role` always need the Discord **Administrator** permission, whatever `RPP_NEED_ADMIN_PRIVILEGES` is set to. `/reset`, `/credentials set_hoster`, `/credentials remove` for a credential of another user and `/removedevices` need the Administrator permission while `RPP_NEED_ADMIN_PRIVILEGES` is `true` (default); with `false` everyone with the bot role may run them. Blacklisted Discord users cannot run any command unless they are administrators.
 
@@ -15,7 +15,6 @@ Slash Command | Description
 [**/alias**](commands.md#alias) | Create an alias for a command/sequence of characters.
 [**/blacklist**](commands.md#blacklist) | Blacklist a user from using the bot.
 [**/cctv**](commands.md#cctv) | Posts CCTV codes for a monument.
-[**/cameras**](commands.md#cameras) | Cameras of the server: list, add, snapshot and the stranger watch.
 [**/craft**](commands.md#craft) | Display the cost to craft an item.
 [**/credentials**](commands.md#credentials) | Set/Clear the Credentials for the user account.
 [**/deathmap**](commands.md#deathmap) | Show the deaths of the team on the map.
@@ -115,22 +114,6 @@ Subcommand | Options | Description | Required
 &nbsp; | `monument` | Rust monument. | `True`
 
 ![Discord Slash Command monument Image](images/slash_commands/cctv.png)
-
-
-## **/cameras**
-
-> **Cameras of the server: list, add, snapshot and the stranger watch.**
-
-A camera is addressed by the code the game gives it: it is set at the camera itself (look at it and press `E`) and typed into the computer station there. Rust+ only streams a camera while the paired account is **not** on the server, so a snapshot only works while the account is offline.
-
-Subcommand | Options | Description | Required
----------- | ------- | ----------- | --------
-`list` | &nbsp; | Show the watched cameras and whether the watch is on. | &nbsp;
-`add` | `code` | Camera code to watch. | `True`
-&nbsp; | `name` | Name for the list. | `False`
-`remove` | `code` | Camera code to remove. | `True`
-`watch` | `enabled` | Turn the stranger watch on or off (every 2 minutes the cameras are checked, a player that is not in the team is posted into the cameras channel with a picture). | `True`
-`snapshot` | `code` | Take one picture of a camera and post it with the players in view. | `True`
 
 
 ## **/craft**

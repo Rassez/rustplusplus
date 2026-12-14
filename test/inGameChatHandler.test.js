@@ -22,7 +22,6 @@ const Assert = require('node:assert');
 const Test = require('node:test');
 
 const InGameChatHandler = require('../src/handlers/inGameChatHandler.js');
-const { CHANNELS } = require('../src/util/inGameChat.js');
 
 /* The handler only reads settings and the chat channel, so a plain object is enough. */
 function fakeRustplus(overrides = {}) {
@@ -32,14 +31,11 @@ function fakeRustplus(overrides = {}) {
             commandDelay: '60',
             trademark: 'NOT SHOWING',
             muteInGameBotMessages: false,
-            inGameChatChannel: CHANNELS.CLAN,
         },
         inGameChatQueue: [],
         inGameChatTimeout: null,
-        inGameChatChannelUnavailable: false,
         logs: [],
-        inClan: false,
-        isInClan: () => rustplus.inClan,
+        team: { allOffline: false },
         updateBotMessages: () => undefined,
         log: (title, text, level = 'info') => rustplus.logs.push({ title, text, level }),
     };
@@ -51,54 +47,28 @@ function fakeClient() {
     return { intlGet: (guildId, key) => key };
 }
 
-Test.describe('In-Game chat channel selection', () => {
-    Test.it('reports the clan chat as unavailable once when the account is not in a clan', async () => {
-        const rustplus = fakeRustplus({ inClan: false });
-        const client = fakeClient();
+Test.describe('In-Game chat', () => {
+    Test.it('drops the message while no team member is online', async () => {
+        const rustplus = fakeRustplus({ team: { allOffline: true } });
 
-        await InGameChatHandler.inGameChatHandler(rustplus, client, 'first message', CHANNELS.CLAN);
-        await InGameChatHandler.inGameChatHandler(rustplus, client, 'second message', CHANNELS.CLAN);
+        await InGameChatHandler.inGameChatHandler(rustplus, fakeClient(), 'hello');
 
         Assert.deepStrictEqual(rustplus.inGameChatQueue, []);
-        Assert.strictEqual(rustplus.logs.length, 1);
-        Assert.strictEqual(rustplus.logs[0].level, 'warn');
-        Assert.strictEqual(rustplus.inGameChatChannelUnavailable, true);
     });
 
-    Test.it('queues the message for the clan chat when the account is in a clan', async () => {
-        const rustplus = fakeRustplus({ inClan: true });
-        rustplus.inGameChatChannelUnavailable = true;
+    Test.it('queues the message and sends it to the team chat', async () => {
+        const calls = [];
+        const rustplus = fakeRustplus();
+        rustplus.sendTeamMessageAsync = async (message) => { calls.push(message); return {}; };
 
-        await InGameChatHandler.inGameChatHandler(rustplus, fakeClient(), 'hello', CHANNELS.CLAN);
-
-        Assert.deepStrictEqual(rustplus.inGameChatQueue, [{ text: 'hello', chatChannel: CHANNELS.CLAN }]);
-        Assert.strictEqual(rustplus.inGameChatChannelUnavailable, false);
-
+        await InGameChatHandler.inGameChatHandler(rustplus, fakeClient(), 'hello');
         clearTimeout(rustplus.inGameChatTimeout);
         rustplus.inGameChatTimeout = null;
-    });
 
-    Test.it('sends a queued message through the clan chat request', async () => {
-        const calls = [];
-        const rustplus = fakeRustplus({ inClan: true });
-        rustplus.sendClanMessageAsync = async (message) => { calls.push(['clan', message]); return {}; };
-        rustplus.sendTeamMessageAsync = async (message) => { calls.push(['team', message]); return {}; };
+        Assert.deepStrictEqual(rustplus.inGameChatQueue, [{ text: 'hello' }]);
 
-        await InGameChatHandler.sendQueuedInGameMessage(
-            rustplus, fakeClient(), { text: 'hello', chatChannel: CHANNELS.CLAN });
+        await InGameChatHandler.sendQueuedInGameMessage(rustplus, fakeClient(), rustplus.inGameChatQueue[0]);
 
-        Assert.deepStrictEqual(calls, [['clan', 'hello']]);
-    });
-
-    Test.it('sends a queued message through the team chat request', async () => {
-        const calls = [];
-        const rustplus = fakeRustplus({ inClan: true });
-        rustplus.sendClanMessageAsync = async (message) => { calls.push(['clan', message]); return {}; };
-        rustplus.sendTeamMessageAsync = async (message) => { calls.push(['team', message]); return {}; };
-
-        await InGameChatHandler.sendQueuedInGameMessage(
-            rustplus, fakeClient(), { text: 'hello', chatChannel: CHANNELS.TEAM });
-
-        Assert.deepStrictEqual(calls, [['team', 'hello']]);
+        Assert.deepStrictEqual(calls, ['hello']);
     });
 });

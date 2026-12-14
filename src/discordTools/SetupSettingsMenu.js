@@ -50,10 +50,8 @@ module.exports = async (client, guild, forced = false) => {
         client.setInstance(guild.id, instance);
     }
     else {
-        await ensureInGameChatChannelSetting(client, guild, channel);
         await ensureInformationDisplaySettings(client, guild, channel);
         await ensureServerLogLevelSetting(client, guild, channel);
-        await ensureCameraWatchSettings(client, guild, channel);
         await ensureBotLogoSetting(client, guild, channel);
         await ensureDeathSoundSetting(client, guild, channel);
         await module.exports.refreshTrademarkMenu(client, guild.id);
@@ -226,24 +224,6 @@ async function setupGeneralSettings(client, guildId, channel) {
     await client.messageSend(channel, {
         embeds: [DiscordEmbeds.getEmbed({
             color: Constants.COLOR_SETTINGS,
-            title: client.intlGet(guildId, 'inGameChatChannelSetting'),
-            thumbnail: `attachment://settings_logo.png`,
-            fields: [
-                {
-                    name: client.intlGet(guildId, 'noteCap'),
-                    value: client.intlGet(guildId, 'inGameChatChannelNote'),
-                    inline: true
-                }]
-        })],
-        components: [DiscordSelectMenus.getInGameChatChannelSelectMenu(guildId,
-            instance.generalSettings.inGameChatChannel)],
-        files: [new Discord.AttachmentBuilder(
-            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
-    });
-
-    await client.messageSend(channel, {
-        embeds: [DiscordEmbeds.getEmbed({
-            color: Constants.COLOR_SETTINGS,
             title: client.intlGet(guildId, 'inGameTeamNotificationsSetting'),
             thumbnail: `attachment://settings_logo.png`
         })],
@@ -391,59 +371,6 @@ async function setupGeneralSettings(client, guildId, channel) {
     await client.messageSend(channel, {
         embeds: [DiscordEmbeds.getEmbed({
             color: Constants.COLOR_SETTINGS,
-            title: client.intlGet(guildId, 'cameraWatchSetting'),
-            thumbnail: `attachment://settings_logo.png`,
-            fields: [
-                {
-                    name: client.intlGet(guildId, 'noteCap'),
-                    value: client.intlGet(guildId, 'cameraWatchNote'),
-                    inline: true
-                }]
-        })],
-        components: [DiscordButtons.getCameraWatchButton(guildId, instance.generalSettings.cameraWatchEnabled)],
-        files: [new Discord.AttachmentBuilder(
-            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
-    });
-
-    await client.messageSend(channel, {
-        embeds: [DiscordEmbeds.getEmbed({
-            color: Constants.COLOR_SETTINGS,
-            title: client.intlGet(guildId, 'cameraWatchIntervalSetting'),
-            thumbnail: `attachment://settings_logo.png`,
-            fields: [
-                {
-                    name: client.intlGet(guildId, 'noteCap'),
-                    value: client.intlGet(guildId, 'cameraWatchIntervalNote'),
-                    inline: true
-                }]
-        })],
-        components: [DiscordSelectMenus.getCameraWatchIntervalSelectMenu(guildId,
-            instance.generalSettings.cameraWatchIntervalSeconds)],
-        files: [new Discord.AttachmentBuilder(
-            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
-    });
-
-    await client.messageSend(channel, {
-        embeds: [DiscordEmbeds.getEmbed({
-            color: Constants.COLOR_SETTINGS,
-            title: client.intlGet(guildId, 'cameraWatchReportTeamSetting'),
-            thumbnail: `attachment://settings_logo.png`,
-            fields: [
-                {
-                    name: client.intlGet(guildId, 'noteCap'),
-                    value: client.intlGet(guildId, 'cameraWatchReportTeamNote'),
-                    inline: true
-                }]
-        })],
-        components: [DiscordButtons.getCameraWatchReportTeamButton(guildId,
-            instance.generalSettings.cameraWatchReportTeam)],
-        files: [new Discord.AttachmentBuilder(
-            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
-    });
-
-    await client.messageSend(channel, {
-        embeds: [DiscordEmbeds.getEmbed({
-            color: Constants.COLOR_SETTINGS,
             title: client.intlGet(guildId, 'subscribeToChangesBattlemetrics'),
             thumbnail: `attachment://settings_logo.png`
         })],
@@ -500,51 +427,6 @@ async function setupNotificationSettings(client, guildId, channel) {
     that was added by a newer version has to be added here when it is missing in the settings Channel. It also
     replaces the message when its text changed (bot update or language change).
 */
-async function ensureInGameChatChannelSetting(client, guild, channel) {
-    const instance = client.getInstance(guild.id);
-
-    try {
-        const messages = await channel.messages.fetch({ limit: 100 });
-        const message = messages.find((message) => message.components.some((row) =>
-            row.components.some((component) => component.customId === 'InGameChatChannel')));
-
-        if (message) {
-            if (message.embeds.length !== 0 &&
-                message.embeds[0].title === client.intlGet(guild.id, 'inGameChatChannelSetting')) {
-                return;
-            }
-
-            await message.delete().catch(() => undefined);
-        }
-
-        await client.messageSend(channel, {
-            embeds: [DiscordEmbeds.getEmbed({
-                color: Constants.COLOR_SETTINGS,
-                title: client.intlGet(guild.id, 'inGameChatChannelSetting'),
-                thumbnail: `attachment://settings_logo.png`,
-                fields: [
-                    {
-                        name: client.intlGet(guild.id, 'noteCap'),
-                        value: client.intlGet(guild.id, 'inGameChatChannelNote'),
-                        inline: true
-                    }]
-            })],
-            components: [DiscordSelectMenus.getInGameChatChannelSelectMenu(guild.id,
-                instance.generalSettings.inGameChatChannel)],
-            files: [new Discord.AttachmentBuilder(
-                Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
-        });
-    }
-    catch (e) {
-        client.log(client.intlGet(null, 'errorCap'),
-            `Could not add the In-Game Chat Channel setting: ${e}. Use /reset settings instead.`, 'warn');
-    }
-}
-
-/*
-    The server-log level was added after the settings channel was introduced, so it is added here when it is
-    missing (same pattern as ensureInGameChatChannelSetting).
-*/
 async function ensureServerLogLevelSetting(client, guild, channel) {
     const instance = client.getInstance(guild.id);
 
@@ -587,7 +469,7 @@ async function ensureServerLogLevelSetting(client, guild, channel) {
 }
 
 /*
-    Same as ensureInGameChatChannelSetting but for the information channel display toggles that were added
+    Same as ensureServerLogLevelSetting but for the information channel display toggles that were added
     after the settings channel was originally created.
 */
 async function ensureInformationDisplaySettings(client, guild, channel) {
@@ -643,82 +525,13 @@ async function ensureInformationDisplaySettings(client, guild, channel) {
 }
 
 /*
-    Same as ensureInGameChatChannelSetting but for the camera watch that was added after the settings channel was
-    originally created: two messages, the on/off button and the interval.
-*/
-async function ensureCameraWatchSettings(client, guild, channel) {
-    const instance = client.getInstance(guild.id);
-
-    const settings = [
-        {
-            customId: 'CameraWatch',
-            titleId: 'cameraWatchSetting',
-            noteId: 'cameraWatchNote',
-            getComponent: () => DiscordButtons.getCameraWatchButton(guild.id,
-                instance.generalSettings.cameraWatchEnabled)
-        },
-        {
-            customId: 'CameraWatchInterval',
-            titleId: 'cameraWatchIntervalSetting',
-            noteId: 'cameraWatchIntervalNote',
-            getComponent: () => DiscordSelectMenus.getCameraWatchIntervalSelectMenu(guild.id,
-                instance.generalSettings.cameraWatchIntervalSeconds)
-        },
-        {
-            customId: 'CameraWatchReportTeam',
-            titleId: 'cameraWatchReportTeamSetting',
-            noteId: 'cameraWatchReportTeamNote',
-            getComponent: () => DiscordButtons.getCameraWatchReportTeamButton(guild.id,
-                instance.generalSettings.cameraWatchReportTeam)
-        }
-    ];
-
-    try {
-        const messages = await channel.messages.fetch({ limit: 100 });
-
-        for (const setting of settings) {
-            const message = messages.find((message) => message.components.some((row) =>
-                row.components.some((component) => component.customId === setting.customId)));
-
-            if (message) {
-                if (message.embeds.length !== 0 &&
-                    message.embeds[0].title === client.intlGet(guild.id, setting.titleId)) {
-                    continue;
-                }
-
-                await message.delete().catch(() => undefined);
-            }
-
-            await client.messageSend(channel, {
-                embeds: [DiscordEmbeds.getEmbed({
-                    color: Constants.COLOR_SETTINGS,
-                    title: client.intlGet(guild.id, setting.titleId),
-                    thumbnail: `attachment://settings_logo.png`,
-                    fields: [
-                        {
-                            name: client.intlGet(guild.id, 'noteCap'),
-                            value: client.intlGet(guild.id, setting.noteId),
-                            inline: true
-                        }]
-                })],
-                components: [setting.getComponent()],
-                files: [new Discord.AttachmentBuilder(
-                    Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
-            });
-        }
-    }
-    catch (e) {
-        client.log(client.intlGet(null, 'errorCap'),
-            `Could not add the camera watch settings: ${e}. Use /reset settings instead.`, 'warn');
-    }
-}
-
-/*
     Notification settings that were removed from the template (events the Rust+ API no longer reports: cargo ship,
     patrol helicopter, chinook, oil rig crates, vending machines, deep sea, traveling vendor) still have their message in
     a settings channel that was created before. Those messages go - and the header picture of the section once no
-    setting is left; /reset settings is not needed.
+    setting is left; /reset settings is not needed. The same goes for the settings of removed features.
 */
+const RETIRED_SETTINGS = ['InGameChatChannel', 'CameraWatch', 'CameraWatchInterval', 'CameraWatchReportTeam'];
+
 async function removeRetiredNotificationSettings(client, guild, channel) {
     const supported = client.readNotificationSettingsTemplate();
 
@@ -738,7 +551,8 @@ async function removeRetiredNotificationSettings(client, guild, channel) {
                     }
                 })[0];
 
-            if (setting && !supported.hasOwnProperty(setting)) {
+            if ((setting && !supported.hasOwnProperty(setting)) ||
+                RETIRED_SETTINGS.some((customId) => hasComponent(message, customId))) {
                 await message.delete().catch(() => undefined);
                 continue;
             }
@@ -757,7 +571,7 @@ async function removeRetiredNotificationSettings(client, guild, channel) {
 
 /*
     The settings of the alarms, the upkeep warning and the time zone (util/guildSettings.js): added to the settings
-    channel when they are missing, like the camera watch. Until a value is chosen the environment applies.
+    channel when they are missing. Until a value is chosen the environment applies.
 */
 async function ensureAlarmAndTimeSettings(client, guild, channel) {
     const settings = [

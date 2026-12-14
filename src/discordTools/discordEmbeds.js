@@ -1537,60 +1537,6 @@ module.exports = {
         });
     },
 
-    getCameraAlertEmbed: function (guildId, cameraCode, cameraName, strangers, imageName) {
-        const lines = strangers.map((stranger) => {
-            const name = stranger.name === null ? `\`#${stranger.entityId}\`` : `**${stranger.name}**`;
-
-            return (stranger.distance === null) ? `- ${name}` : `- ${name} (${stranger.distance} m)`;
-        });
-
-        /* An embed description holds 4096 characters: a crowd in front of the camera must not make the alert fail. */
-        const DESCRIPTION_LIMIT = 4000;
-        const shown = [];
-        let length = 0;
-        for (let i = 0; i < lines.length; i++) {
-            const rest = lines.length - i - 1;
-            const more = rest > 0 ? `\n${Client.client.intlGet(guildId, 'andMorePlayers', { number: rest })}` : '';
-            const added = (shown.length === 0 ? 0 : 1) + lines[i].length;
-            if (length + added + more.length > DESCRIPTION_LIMIT) {
-                shown.push(Client.client.intlGet(guildId, 'andMorePlayers', { number: lines.length - i }));
-                break;
-            }
-            shown.push(lines[i]);
-            length += added;
-        }
-
-        const options = {
-            color: Constants.COLOR_DEFAULT,
-            timestamp: true,
-            title: Client.client.intlGet(guildId, 'cameraAlertTitle', {
-                camera: cameraName === null ? cameraCode : `${cameraName} (${cameraCode})`
-            }),
-            description: shown.length === 0 ? Client.client.intlGet(guildId, 'cameraAlertNoPlayers') : shown.join('\n')
-        };
-
-        if (imageName) options.image = `attachment://${imageName}`;
-
-        return module.exports.getEmbed(options);
-    },
-
-    getCameraListEmbed: function (guildId, cameras, enabled) {
-        const lines = cameras.map((camera) => {
-            const state = camera.enabled === false ?
-                Client.client.intlGet(guildId, 'cameraDisabled') : Client.client.intlGet(guildId, 'cameraEnabled');
-
-            return `- \`${camera.code}\`${camera.name ? ` **${camera.name}**` : ''} (${state})`;
-        });
-
-        return module.exports.getEmbed({
-            color: Constants.COLOR_DEFAULT,
-            timestamp: true,
-            title: Client.client.intlGet(guildId, 'cameraListTitle'),
-            description: (lines.length === 0 ? Client.client.intlGet(guildId, 'cameraListEmpty') :
-                (enabled ? lines : [`${Client.client.intlGet(guildId, 'cameraWatchDisabled')}`, ...lines]).join('\n'))
-        });
-    },
-
     getUptimeEmbed: function (guildId, uptime) {
         return module.exports.getEmbed({
             color: Constants.COLOR_DEFAULT,

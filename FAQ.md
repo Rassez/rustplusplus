@@ -71,17 +71,10 @@ This occurs for some people when their PC crash, there is still no solution for 
 <a name="ingame-chat-on-some-servers"></a>
 ## In-Game chat messages are not shown In-Game (or not mirrored to Discord) on some servers
 
-rustplusplus uses the chat of the Rust+ Companion API. That chat is always the **Team Chat** or the **Clan Chat** of the hoster's steam account (the Rust+ API has no global chat). Some rust servers handle that chat differently, which the bot cannot change:
+rustplusplus uses the chat of the Rust+ Companion API. That chat is always the **Team Chat** of the hoster's steam account (the Rust+ API has no global chat). Some rust servers handle that chat differently, which the bot cannot change:
 
 * **Messages sent by the bot never appear In-Game:** the Rust+ API does not deliver every chat message. On some servers the request is answered *without* an error, but the message never reaches the In-Game chat; on other servers the AppError `message_not_sent` is returned even though the message *was* delivered (see [liamcottle/rustplus.js#31](https://github.com/liamcottle/rustplus.js/issues/31)). rustplusplus logs the server answer and, with `RPP_DEBUG=true`, also verifies the delivery using the team chat history.
-* **In-Game chat messages are not mirrored to Discord:** the Rust+ API does not provide In-Game clan chat messages on many servers, so the `clanchat` Channel only works one way there (Discord -> In-Game).
-* **Nothing appears In-Game although the bot is connected:** make sure you are looking at the right chat In-Game (Team Chat / Clan Chat, not the Global Chat).
-
-You can check what a server supports without touching the running bot:
-
-```
-node scripts/clanChatProbe.js [--server=<ip-appPort>] [--send] [--send-team]
-```
+* **Nothing appears In-Game although the bot is connected:** make sure you are looking at the right chat In-Game (Team Chat, not the Global Chat).
 
 <a name="no-event-notifications"></a>
 ## Why are there no event notifications (Cargo, Heli, Chinook, Oil Rig, Vending Machines, Traveling Vendor) anymore?

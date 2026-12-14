@@ -21,7 +21,7 @@
 /*
     The relay authenticates a socket once, with the token of the handshake. Every new Rust+ login mints a new account
     token and Facepunch then answers every request of the old socket with not_found - the bot used to keep such a socket
-    for hours (one ERROR per request, no polling, no camera watch). These tests pin the rebuild that replaces it and
+    for hours (one ERROR per request, no polling). These tests pin the rebuild that replaces it and
     the renewal that triggers it.
 */
 

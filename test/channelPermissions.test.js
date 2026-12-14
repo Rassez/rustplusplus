@@ -34,8 +34,8 @@ async function setupTwice(t, manage) {
     patch(t, DiscordTools, 'getCategoryById', (guildId, id) => channels.get(id));
     patch(t, DiscordTools, 'getTextChannelById', (guildId, id) => channels.get(id));
 
-    const ids = ['category', 'information', 'servers', 'settings', 'commands', 'events', 'teamchat', 'clanchat',
-        'switches', 'switchGroups', 'alarms', 'storageMonitors', 'activity', 'trackers', 'cameras', 'log'];
+    const ids = ['category', 'information', 'servers', 'settings', 'commands', 'events', 'teamchat',
+        'switches', 'switchGroups', 'alarms', 'storageMonitors', 'activity', 'trackers', 'log'];
     const instance = {
         role: null, firstTime: false, blacklist: { discordIds: [] },
         channelId: Object.fromEntries(ids.map((id) => [id, null]))

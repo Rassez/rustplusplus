@@ -56,7 +56,6 @@ function syncPayload() {
             seed: 12345,
             wipeTime: { unix: 1795000000 },
             isSubscribed: true,
-            cameras: [{ identifier: 'OILRIG2L2', icon: 'cctv.png' }],
             entityCategories: [
                 { categoryId: 0, name: '', entities: [
                     { entityId: { low: SWITCH_ID, high: 0 }, type: 1, name: 'Front Door', icon: 'switch.png' },
@@ -80,7 +79,7 @@ Test.describe('RustPlusSync.toEntityIdString', () => {
 });
 
 Test.describe('RustPlusSync.parseSyncPayload', () => {
-    Test.it('reads servers, player tokens, cameras and paired entities', () => {
+    Test.it('reads servers, player tokens and paired entities', () => {
         const data = RustPlusSync.parseSyncPayload(syncPayload());
 
         Assert.strictEqual(data.currentServerId, SERVER_ID);
@@ -92,7 +91,6 @@ Test.describe('RustPlusSync.parseSyncPayload', () => {
         Assert.strictEqual(server.playerId, STEAM_ID);
         Assert.strictEqual(server.mapSize, 4500);
         Assert.strictEqual(server.wipeTime, 1795000000);
-        Assert.deepStrictEqual(server.cameras, [{ identifier: 'OILRIG2L2', icon: 'cctv.png' }]);
 
         Assert.deepStrictEqual(server.devices, [
             { id: `${SWITCH_ID}`, type: 1, name: 'Front Door', icon: 'switch.png' },
@@ -186,7 +184,6 @@ Test.describe('RustPlusSync.applySyncServers (existing entries)', () => {
             'switches', 'alarms', 'storageMonitors', 'markers', 'switchGroups', 'messageId', 'battlemetricsId',
             'connect', 'cargoShipEgressTimeMs', 'oilRigLockedCrateUnlockTimeMs', 'deepSeaMinWipeCooldownMs',
             'deepSeaMaxWipeCooldownMs', 'deepSeaWipeDurationMs', 'timeTillDay', 'timeTillNight', 'customCameraGroups',
-            'watchedCameras',
         ]);
 
         Assert.deepStrictEqual(Object.keys(instance.serverListLite[key]), [STEAM_ID]);

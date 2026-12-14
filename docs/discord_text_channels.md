@@ -8,7 +8,6 @@
 * [**Commands**](discord_text_channels.md#commands-channel)
 * [**Events**](discord_text_channels.md#events-channel)
 * [**Teamchat**](discord_text_channels.md#teamchat-channel)
-* [**Clanchat**](discord_text_channels.md#clanchat-channel)
 * [**Switches**](discord_text_channels.md#switches-channel)
 * [**Switchgroups**](discord_text_channels.md#switch-groups-channel)
 * [**Alarms**](discord_text_channels.md#alarms-channel)
@@ -16,7 +15,6 @@
 * [**Activity**](discord_text_channels.md#activity-channel)
 * [**Trackers**](discord_text_channels.md#trackers-channel)
 * [**Serverlog**](discord_text_channels.md#serverlog-channel)
-* [**Cameras**](discord_text_channels.md#cameras-channel)
 
 
 ## Information Channel
@@ -87,10 +85,6 @@ They apply per Discord server; until something is chosen the environment value i
 
 The `Which lines should the bot post to the server-log channel?` dropdown decides what the bot writes into the [Serverlog Channel](discord_text_channels.md#serverlog-channel): `OFF` (nothing, the channel stays empty), `ERROR` (only errors), `INFO` (information, warnings and errors) or `FULL` (everything, including the debug lines that require `RPP_DEBUG=true`). The default is `ERROR`. The change is live, a restart is not needed.
 
-The camera settings switch the watch of the [Cameras Channel](discord_text_channels.md#cameras-channel): `Camera stranger watch` turns it on or off (the button shows `ENABLED`/`DISABLED`), `Camera watch interval` decides how often the cameras are checked (`5 s`, `10 s`, `15 s`, `30 s`, `1 min`, `2 min`, `5 min`, one camera after another) and `Report team members too` decides whether a player of the own team also triggers an alert (default: off, so only players outside the team are reported). All of them are live, and switching the watch on starts a check right away. The cameras themselves are added with `/cameras add` - the settings only control the watch.
-
-If the chosen interval is shorter than one round through all cameras, the bot raises it: a round takes about `0.6 s` per camera, so with 10 cameras a `5 s` interval becomes `6 s` (one debug line says so). Without that the watch would run back to back, which is a permanent camera stream.
-
 ![Discord Text Channel Settings](images/channels/settings_channel.png)
 
 
@@ -112,16 +106,7 @@ If the chosen interval is shorter than one round through all cameras, the bot ra
 
 > The Teamchat Channel makes it possible to communicate with your teammates In-Game. What you write in `teamchat` Channel appears In-Game and whatever you write In-Game appears in the `teamchat` Channel.
 
-> **Note:** Messages you write in the `teamchat` Channel are sent to the In-Game chat channel that is configured with the `In-Game Chat Channel` setting (Team Chat by default, Clan Chat if you switched it). The `clanchat` Channel always sends to the In-Game Clan Chat.
-
 ![Discord Text Channel Teamchat](images/channels/teamchat_channel.png)
-
-
-## Clanchat Channel
-
-> The Clanchat Channel makes it possible to communicate with your clan In-Game. What you write in the `clanchat` Channel appears in the In-Game Clan Chat and vice versa. This requires the clan support of the Rust+ API: the hoster's steam account has to be a member of a rust clan.
-
-> **Note:** The Rust+ API does not deliver In-Game Clan Chat messages on many servers. There the `clanchat` Channel only works one way: Discord -> In-Game. In-Game commands are read from the Team Chat and the Clan Chat, the `In-Game Chat Channel` setting in the `settings` Channel only decides where the bot writes its own messages. You can check what a server delivers with `node scripts/clanChatProbe.js`.
 
 
 ## Switches Channel
@@ -162,16 +147,6 @@ By clicking the `ADD PLAYER` button, you can add a player to the tracker by prov
 ![CREATE TRACKER](images/channels/tracker_create.png)
 ![Discord Text Channel Trackers](images/channels/trackers_channel.png)
 
-
-## Cameras Channel
-
-> The Cameras Channel receives an alert when the camera watch sees a player that is not in the team. The watch is turned on with `/cameras watch enabled:true` and checks the cameras that were added with `/cameras add` (by default every 2 minutes, one camera after another).
-
-The alert shows the camera, the name of every player in view with the distance to the camera and a picture of the moment. A player is reported once per camera and 10 minutes, so a raid does not fill the channel. Names are used for the comparison with the team, because a camera only sends the name of a player, no steam id.
-
-**When does the watch work?** Only while the paired steam account is **not** on the server: Rust+ answers a camera subscription with `player_online` while the account is in the game. That is exactly when a base is unattended, and the watch pauses and retries later instead of logging an error every round.
-
-<br>
 
 ## Serverlog Channel
 

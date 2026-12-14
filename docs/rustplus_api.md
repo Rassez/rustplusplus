@@ -32,14 +32,14 @@ for every request of the table, plus the named short cuts below.
 | `checkSubscription` | `flag` | `checkSubscriptionAsync(entityId)` |
 | `setSubscription` | `success` | `setSubscriptionAsync(entityId, value)` |
 | `promoteToLeader` | `success` | `promoteToLeaderAsync(steamId)` |
-| `getClanInfo` | `clanInfo` | `getClanInfoAsync()` |
-| `getClanChat` | `clanChat` | `getClanChatAsync()` |
-| `setClanMotd` | `success` | `setClanMotdAsync(message)` |
-| `sendClanMessage` | `success` | `sendClanMessageAsync(message)` |
+| `getClanInfo` | `clanInfo` | not used, `apiRequestAsync()` |
+| `getClanChat` | `clanChat` | not used, `apiRequestAsync()` |
+| `setClanMotd` | `success` | not used, `apiRequestAsync()` |
+| `sendClanMessage` | `success` | not used, `apiRequestAsync()` |
 | `getNexusAuth` | `nexusAuth` | `getNexusAuthAsync(appKey)` |
-| `cameraSubscribe` | `cameraSubscribeInfo` | `subscribeToCameraAsync()`, `getCameraFrameAsync()` |
-| `cameraUnsubscribe` | `success` | `unsubscribeFromCameraAsync()` |
-| `cameraInput` | `success` | `sendCameraInputAsync()` |
+| `cameraSubscribe` | `cameraSubscribeInfo` | not used, `apiRequestAsync()` |
+| `cameraUnsubscribe` | `success` | not used, `apiRequestAsync()` |
+| `cameraInput` | `success` | not used, `apiRequestAsync()` |
 
 ## Broadcasts
 
@@ -52,9 +52,9 @@ unhandled broadcast is logged (debug).
 | `teamChanged` | `messageBroadcastTeamChanged` (team handler + `Team.updateTeam`) |
 | `teamMessage` | `messageBroadcastTeamMessage` (`src/handlers/teamChatHandler.js`) |
 | `entityChanged` | `messageBroadcastEntityChanged` (smart switch, alarm, storage monitor) |
-| `clanChanged` | `messageBroadcastClanChanged` (`src/handlers/clanChatHandler.js`) |
-| `clanMessage` | `messageBroadcastClanMessage` (`src/handlers/clanChatHandler.js`) |
-| `cameraRays` | `messageBroadcastCameraRays` (camera frames) |
+| `clanChanged` | not used |
+| `clanMessage` | not used |
+| `cameraRays` | not used |
 
 ## An empty answer is not an error
 
@@ -68,7 +68,7 @@ answers with an empty `AppResponse` (`{}`). Verified against a live server: `get
 ```js
 const { classifyResponse } = require('./src/util/responseUtils.js');
 
-const result = classifyResponse(await rustplus.getClanChatAsync());
+const result = classifyResponse(await rustplus.apiRequestAsync('getClanChat'));
 // 'success' | 'error' | 'empty' | 'timeout' | 'invalid'
 ```
 
@@ -95,30 +95,7 @@ The map sends a token per monument (`AppMap.monuments[].token`). The readable, l
 formatted by [`src/util/monuments.js`](../src/util/monuments.js) (`jungle_ziggurat` -> `Jungle Ziggurat`), both for
 `/map monuments` and for the drawn map.
 
-## Cameras
-
-`cameraSubscribe { cameraId }` answers with `cameraSubscribeInfo` (`width`, `height`, `nearPlane`, `farPlane`,
-`controlFlags`). While a camera is subscribed the server pushes `cameraRays` broadcasts (~12 per second) with the
-raycast samples and the entities in view.
-
-| Item | Value on a live server (PTZ camera, 2026-11) |
-| --- | --- |
-| Resolution | `320x180` |
-| Control flags | `10` = `MOUSE` + `FIRE` = pan/tilt + zoom of a **PTZ camera** (an Auto Turret adds `CROSSHAIR`/`RELOAD`, a static CCTV camera has none) |
-| Frames | ~12 per second, ~6.3 KB of ray data per frame (~78 KB/s) |
-| Complete image | ~30-40 frames, i.e. 3-4 seconds, one frame covers only a few percent of the pixels |
-| Entities | `Player` and `Tree` with `entityId`, `name`, position (relative to the camera, in metres), rotation, size - **no steam id** |
-
-Two answers a subscription can get, both are AppErrors:
-
-- `not_found` - the code is unknown **or** the `playerToken` of the server is stale (it rotates on every re-pairing, and
-  a stale token makes *every* request answer `not_found`, not only cameras).
-- `player_online` - the paired account is on the server. Rust+ only streams cameras while it is offline.
-
-Only one camera can be subscribed per connection at a time, so cameras have to be checked one after another. A camera
-subscription costs 1 token, camera movement 0.01.
-
-### The account token and the socket
+## The account token and the socket
 
 The relay socket is authenticated **once**, at the handshake, with the account token (`util/rustplusSocket.js` sends it
 as the websocket subprotocol). Facepunch keeps the newest token of an account, so every new Rust+ login mints a new one
@@ -157,20 +134,6 @@ endpoint went away (relay or server restart, the 4 a.m. restart answers `502` at
 frame came - the network dropped it, or the 30 s heartbeat closed it (the line says so). An outage is only announced in
 Discord when the reconnect is still not through after a minute (`util/offlineAnnouncement.js`), so a short blip no longer
 posts `server just went offline` plus `online`. 
-
-### Rendering
-
-The sample index -> pixel mapping is a shuffle (seeded xorshift, seed 1337) that every client has to apply, and the
-image builds up over the frames. `src/util/cameraRenderer.js` does both and accumulates **all** frames; the library
-(`@liamcottle/rustplus.js`) renders only the last 10, which leaves a dotted pattern (60 % of the pixels never covered).
-
-`src/structures/Camera.js` wraps subscribe/collect/render/unsubscribe, and `src/handlers/cameraWatchHandler.js` uses it to
-report players that are not in the team into the cameras channel.
-
-A check of the watch does **not** render: the entities of a frame are the whole view of the camera, so `waitForFrames()`
-waits for 3 frames (or 400 ms) and only the alert collects the ~4 s of frames a complete picture needs. One check
-therefore costs ~19 KB instead of ~195 KB; a team member is only reported when the settings say so
-(`cameraWatchReportTeam`).
 
 ## Team map notes
 

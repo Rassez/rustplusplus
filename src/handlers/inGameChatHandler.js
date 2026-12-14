@@ -22,11 +22,10 @@ const Config = require("../../config");
 const Constants = require("../util/constants");
 const Timer = require("../util/timer.js");
 const Utils = require("../util/utils.js");
-const { CHANNELS, resolveChannel } = require("../util/inGameChat.js");
 const { isResponseFailure, describeResponse } = require("../util/responseUtils.js");
 
 module.exports = {
-    inGameChatHandler: async function (rustplus, client, message = null, chatChannel = null) {
+    inGameChatHandler: async function (rustplus, client, message = null) {
         const guildId = rustplus.guildId;
         const generalSettings = rustplus.generalSettings;
         const commandDelayMs = parseInt(generalSettings.commandDelay) * 1000;
@@ -54,19 +53,17 @@ module.exports = {
 
         /* if there is a new message, add message to queue. */
         if (message !== null) {
-            const channel = resolveChannel(generalSettings, chatChannel);
-
-            if (!canSendInGameMessage(rustplus, client, channel, message)) {
+            if (!canSendInGameMessage(rustplus, client, message)) {
                 return;
             }
 
             if (Array.isArray(message)) {
                 for (const msg of message) {
-                    handleMessage(rustplus, msg, trademarkString, messageMaxLength, channel)
+                    handleMessage(rustplus, msg, trademarkString, messageMaxLength)
                 }
             }
             else if (typeof message === 'string') {
-                handleMessage(rustplus, message, trademarkString, messageMaxLength, channel)
+                handleMessage(rustplus, message, trademarkString, messageMaxLength)
             }
         }
 
@@ -80,9 +77,7 @@ module.exports = {
     sendQueuedInGameMessage: async function (rustplus, client, item) {
         const guildId = rustplus.guildId;
 
-        const response = (item.chatChannel === CHANNELS.CLAN) ?
-            await rustplus.sendClanMessageAsync(item.text) :
-            await rustplus.sendTeamMessageAsync(item.text);
+        const response = await rustplus.sendTeamMessageAsync(item.text);
 
         if (!isResponseFailure(response)) {
             rustplus.log(client.intlGet(guildId, 'messageCap'), item.text);
@@ -112,12 +107,8 @@ module.exports = {
         history (getTeamChat) and checks whether the message rustplusplus just sent is part of it. This proves
         server side delivery independently of what the in-game client renders, which allows to tell apart
         "the Rust+ API did not deliver the message" from "the client did not render it".
-        The clan chat provides neither a history nor an echo broadcast, clan messages can therefore only be
-        verified in-game.
     */
     verifyInGameMessageDelivery: async function (rustplus, client, item, retryDelaysMs = [1500, 3000]) {
-        if (item.chatChannel === CHANNELS.CLAN) return;
-
         const guildId = rustplus.guildId;
         const debug = (text) => rustplus.log(client.intlGet(guildId, 'infoCap'), text, 'debug');
 
@@ -151,14 +142,11 @@ module.exports = {
 };
 
 /* Splits a message into parts that fit into the in-game chat and adds them to the send queue. */
-function handleMessage(rustplus, message, trademarkString, maxLength, chatChannel) {
+function handleMessage(rustplus, message, trademarkString, maxLength) {
     if (typeof message !== 'string') return;
 
     for (const part of splitMessage(message, maxLength)) {
-        rustplus.inGameChatQueue.push({
-            text: `${trademarkString}${part}`,
-            chatChannel: chatChannel
-        });
+        rustplus.inGameChatQueue.push({ text: `${trademarkString}${part}` });
     }
 }
 
@@ -180,23 +168,13 @@ function splitMessage(message, maxLength) {
     return parts;
 }
 
-/* The bot only writes in-game messages when it is not muted and when the target chat channel is available. */
-function canSendInGameMessage(rustplus, client, channel, message) {
+/* The bot only writes in-game messages when it is not muted and when a team member is online. */
+function canSendInGameMessage(rustplus, client, message) {
     const dropped = (typeof message === 'string') ? `"${message}"` : 'message(s)';
 
     if (rustplus.generalSettings.muteInGameBotMessages) {
         debugLog(rustplus, client, `In-game ${dropped} dropped (in-game bot messages are muted).`);
         return false;
-    }
-
-    if (channel === CHANNELS.CLAN) {
-        if (!rustplus.isInClan()) {
-            warnClanChatUnavailable(rustplus, client);
-            return false;
-        }
-
-        rustplus.inGameChatChannelUnavailable = false;
-        return true;
     }
 
     if (rustplus.team === null || rustplus.team.allOffline) {
@@ -205,21 +183,6 @@ function canSendInGameMessage(rustplus, client, channel, message) {
     }
 
     return true;
-}
-
-/*
-    Writing to the clan chat requires a known clan of the paired account. This is a configuration problem, so it
-    is logged as a warning (once, not for every single message) instead of being swallowed in debug mode.
-*/
-function warnClanChatUnavailable(rustplus, client) {
-    if (rustplus.inGameChatChannelUnavailable) return;
-
-    rustplus.inGameChatChannelUnavailable = true;
-
-    rustplus.log(client.intlGet(rustplus.guildId, 'errorCap'),
-        'No in-game messages are sent: the In-Game Chat Channel setting is set to the clan chat, but the paired ' +
-        'steam account is not in a clan (or the clan info could not be read). Join a clan with the paired ' +
-        'account or switch the setting back to the team chat.', 'warn');
 }
 
 /* Dropped messages are only logged in debug mode to keep the log of a normal run clean. */

@@ -179,8 +179,6 @@ class RustPlus extends RustPlusLib {
         this.info = null;           /* Stores the Info structure. */
         this.time = null;           /* Stores the Time structure. */
         this.team = null;           /* Stores the Team structure. */
-        this.clanInfo = null;       /* Stores the clan of the paired account, null when not fetched (yet). */
-        this.inGameChatChannelUnavailable = false;  /* Set once a missing clan chat was reported to the log. */
         this.mapMarkers = null;     /* Stores the MapMarkers structure. */
 
         this.loadRustPlusEvents();
@@ -1033,11 +1031,6 @@ class RustPlus extends RustPlusLib {
         this.messagesSentByBot.unshift(message);
     }
 
-    /* Is the paired steam account currently a member of a rust clan (only known after fetching the clan info)? */
-    isInClan() {
-        return (this.clanInfo !== null && this.clanInfo.clanId !== null);
-    }
-
     /*
         True while this instance is the connection of its guild. Without a registry (tests, scripts) an instance that
         was not deleted counts as the current one.
@@ -1096,8 +1089,8 @@ class RustPlus extends RustPlusLib {
         this.log(Client.client.intlGet(null, 'infoCap'), Client.client.intlGet(null, `logInGameCommand`, args));
     }
 
-    sendInGameMessage(message, chatChannel = null) {
-        InGameChatHandler.inGameChatHandler(this, Client.client, message, chatChannel);
+    sendInGameMessage(message) {
+        InGameChatHandler.inGameChatHandler(this, Client.client, message);
     }
 
     async sendEvent(setting, text, event, embed_color, firstPoll = false, image = null) {
@@ -1254,26 +1247,6 @@ class RustPlus extends RustPlusLib {
         }
     }
 
-    async sendClanMessageAsync(message, timeout = 10000) {
-        try {
-            /* The clan chat request is not listed in the rate limit table of rustplus.js, 2 tokens like team chat. */
-            if (!(await this.waitForAvailableTokens(2))) {
-                return this.tokenErrorResponse();
-            }
-
-            return await this.sendRequestAsync({
-                sendClanMessage: {
-                    message: message
-                }
-            }, timeout).catch((e) => {
-                return e;
-            });
-        }
-        catch (e) {
-            return e;
-        }
-    }
-
     async getEntityInfoAsync(id, timeout = 10000) {
         try {
             if (!(await this.waitForAvailableTokens(1))) {
@@ -1377,65 +1350,6 @@ class RustPlus extends RustPlusLib {
         }
     }
 
-    async subscribeToCameraAsync(identifier, timeout = 10000) {
-        try {
-            if (!(await this.waitForAvailableTokens(1))) {
-                return this.tokenErrorResponse();
-            }
-
-            return await this.sendRequestAsync({
-                cameraSubscribe: {
-                    cameraId: identifier
-                }
-            }, timeout).catch((e) => {
-                return e;
-            });
-        }
-        catch (e) {
-            return e;
-        }
-    }
-
-    async unsubscribeFromCameraAsync(timeout = 10000) {
-        try {
-            if (!(await this.waitForAvailableTokens(1))) {
-                return this.tokenErrorResponse();
-            }
-
-            return await this.sendRequestAsync({
-                cameraUnsubscribe: {}
-            }, timeout).catch((e) => {
-                return e;
-            });
-        }
-        catch (e) {
-            return e;
-        }
-    }
-
-    async sendCameraInputAsync(buttons, x, y, timeout = 1000) {
-        try {
-            if (!(await this.waitForAvailableTokens(0.01))) {
-                return this.tokenErrorResponse();
-            }
-
-            return await this.sendRequestAsync({
-                cameraInput: {
-                    buttons: buttons,
-                    mouseDelta: {
-                        x: x,
-                        y: y
-                    }
-                }
-            }, timeout).catch((e) => {
-                return e;
-            });
-        }
-        catch (e) {
-            return e;
-        }
-    }
-
     async promoteToLeaderAsync(steamId, timeout = 10000) {
         try {
             if (!(await this.waitForAvailableTokens(1))) {
@@ -1464,63 +1378,6 @@ class RustPlus extends RustPlusLib {
             return await this.sendRequestAsync({
                 getTeamChat: {}
             }, timeout).catch((e) => {
-                return e;
-            })
-        }
-        catch (e) {
-            return e;
-        }
-    }
-
-    async getClanInfoAsync(timeout = 10000) {
-        try {
-            if (!(await this.waitForAvailableTokens(1))) {
-                return this.tokenErrorResponse();
-            }
-
-            return await this.sendRequestAsync({
-                getClanInfo: {}
-            }, timeout).catch((e) => {
-                return e;
-            })
-        }
-        catch (e) {
-            return e;
-        }
-    }
-
-    /*
-        The clan chat history of the account (AppResponse.clanChat). An account that is in no clan, or a server that does
-        not support the clan chat, answers with an empty response - classify it with util/responseUtils.js.
-    */
-    async getClanChatAsync(timeout = 10000) {
-        try {
-            if (!(await this.waitForAvailableTokens(1))) {
-                return this.tokenErrorResponse();
-            }
-
-            return await this.sendRequestAsync(RustPlusApi.buildRequest('getClanChat'), timeout).catch((e) => {
-                return e;
-            })
-        }
-        catch (e) {
-            return e;
-        }
-    }
-
-    /*
-        Sets the message of the day of the clan. The server checks the permission of the account's role (canSetMotd),
-        a rejected change comes back as an AppError.
-    */
-    async setClanMotdAsync(message, timeout = 10000) {
-        try {
-            if (!(await this.waitForAvailableTokens(1))) {
-                return this.tokenErrorResponse();
-            }
-
-            return await this.sendRequestAsync(RustPlusApi.buildRequest('setClanMotd', {
-                message: `${message}`
-            }), timeout).catch((e) => {
                 return e;
             })
         }
@@ -1578,26 +1435,6 @@ class RustPlus extends RustPlusLib {
                 entityId: id,
                 setSubscription: {
                     value: value
-                }
-            }, timeout).catch((e) => {
-                return e;
-            });
-        }
-        catch (e) {
-            return e;
-        }
-    }
-
-    async getCameraFrameAsync(identifier, frame, timeout = 10000) {
-        try {
-            if (!(await this.waitForAvailableTokens(2))) {
-                return this.tokenErrorResponse();
-            }
-
-            return await this.sendRequestAsync({
-                getCameraFrame: {
-                    identifier: identifier,
-                    frame: frame
                 }
             }, timeout).catch((e) => {
                 return e;

@@ -20,16 +20,13 @@
 
 const Discord = require('discord.js');
 
-const ClanChatHandler = require('./clanChatHandler.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
 const DiscordModals = require('../discordTools/discordModals.js');
 const DiscordSelectMenus = require('../discordTools/discordSelectMenus.js');
 const DiscordTools = require('../discordTools/discordTools.js');
-const CameraWatch = require('../util/cameraWatch.js');
 const GuildSettings = require('../util/guildSettings.js');
 const LogLevels = require('../util/logLevels.js');
 const Utils = require('../util/utils.js');
-const { CHANNELS, normalizeChannel } = require('../util/inGameChat.js');
 
 module.exports = async (client, interaction) => {
     const instance = client.getInstance(interaction.guildId);
@@ -156,36 +153,6 @@ module.exports = async (client, interaction) => {
 
         await client.interactionUpdate(interaction, { components: [component] });
     }
-    else if (interaction.customId === 'InGameChatChannel') {
-        instance.generalSettings.inGameChatChannel = normalizeChannel(interaction.values[0]);
-        client.setInstance(guildId, instance);
-
-        if (rustplus) rustplus.generalSettings.inGameChatChannel = instance.generalSettings.inGameChatChannel;
-
-        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'selectMenuValueChange', {
-            id: `${verifyId}`,
-            value: `${instance.generalSettings.inGameChatChannel}`
-        }));
-
-        await client.interactionUpdate(interaction, {
-            components: [DiscordSelectMenus.getInGameChatChannelSelectMenu(guildId,
-                instance.generalSettings.inGameChatChannel)]
-        });
-
-        /*
-            Writing to the clan chat requires the clan of the paired account, so refresh it (after the
-            interaction was answered) and report it when the clan chat cannot be used. Otherwise the In-Game
-            messages would be dropped silently.
-        */
-        if (rustplus && instance.generalSettings.inGameChatChannel === CHANNELS.CLAN) {
-            try {
-                await ClanChatHandler.updateClanInfo(rustplus, client);
-            }
-            catch (e) {
-                client.log(client.intlGet(null, 'errorCap'), `Could not fetch the clan info: ${e}`, 'error');
-            }
-        }
-    }
     else if (interaction.customId === 'ServerLogLevel') {
         instance.generalSettings.serverLogLevel = LogLevels.normalizeLogLevel(interaction.values[0]);
         client.setInstance(guildId, instance);
@@ -201,24 +168,6 @@ module.exports = async (client, interaction) => {
         await client.interactionUpdate(interaction, {
             components: [DiscordSelectMenus.getServerLogLevelSelectMenu(guildId,
                 instance.generalSettings.serverLogLevel)]
-        });
-    }
-    else if (interaction.customId === 'CameraWatchInterval') {
-        instance.generalSettings.cameraWatchIntervalSeconds =
-            CameraWatch.normalizeIntervalSeconds(interaction.values[0]);
-        client.setInstance(guildId, instance);
-
-        if (rustplus) rustplus.generalSettings.cameraWatchIntervalSeconds =
-            instance.generalSettings.cameraWatchIntervalSeconds;
-
-        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'selectMenuValueChange', {
-            id: `${verifyId}`,
-            value: `${instance.generalSettings.cameraWatchIntervalSeconds}`
-        }));
-
-        await client.interactionUpdate(interaction, {
-            components: [DiscordSelectMenus.getCameraWatchIntervalSelectMenu(guildId,
-                instance.generalSettings.cameraWatchIntervalSeconds)]
         });
     }
     else if (interaction.customId === 'VoiceGender') {

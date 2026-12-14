@@ -124,8 +124,6 @@ class RustPlusLite extends RustPlusLib {
     async getMapMarkersAsync(timeout = 10000) { return await this.apiRequestAsync('getMapMarkers', {}, timeout); }
     async getTeamInfoAsync(timeout = 10000) { return await this.apiRequestAsync('getTeamInfo', {}, timeout); }
     async getTeamChatAsync(timeout = 10000) { return await this.apiRequestAsync('getTeamChat', {}, timeout); }
-    async getClanInfoAsync(timeout = 10000) { return await this.apiRequestAsync('getClanInfo', {}, timeout); }
-    async getClanChatAsync(timeout = 10000) { return await this.apiRequestAsync('getClanChat', {}, timeout); }
     async getEntityInfoAsync(id, timeout = 10000) { return await this.entityRequestAsync('getEntityInfo', id, {}, timeout); }
     async checkSubscriptionAsync(id, timeout = 10000) { return await this.entityRequestAsync('checkSubscription', id, {}, timeout); }
     async setEntityValueAsync(id, value, timeout = 10000) { return await this.entityRequestAsync('setEntityValue', id, { value: value }, timeout); }
@@ -147,7 +145,6 @@ class RustPlusLite extends RustPlusLib {
         }
     }
     async sendTeamMessageAsync(message, timeout = 10000) { return await this.apiRequestAsync('sendTeamMessage', { message: `${message}` }, timeout); }
-    async sendClanMessageAsync(message, timeout = 10000) { return await this.apiRequestAsync('sendClanMessage', { message: `${message}` }, timeout); }
 
     async promoteToLeaderAsync(steamId, timeout = 10000) {
         return await this.apiRequestAsync('promoteToLeader', { steamId: steamId }, timeout);

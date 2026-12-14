@@ -51,7 +51,6 @@ function fakeServer() {
         switchGroups: {},
         alarms: {},
         storageMonitors: {},
-        cameras: {},
         customCameraGroups: {},
         markers: {},
         notes: {},

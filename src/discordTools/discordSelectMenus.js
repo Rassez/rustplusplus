@@ -24,11 +24,9 @@ const Path = require('path');
 
 const Client = require('../structures/clientRegistry.js');
 const GuildSettings = require('../util/guildSettings.js');
-const CameraWatch = require('../util/cameraWatch.js');
 const Constants = require('../util/constants.js');
 const Languages = require('../util/languages.js');
 const LogLevels = require('../util/logLevels.js');
-const { CHANNELS, normalizeChannel } = require('../util/inGameChat.js');
 
 module.exports = {
     getSelectMenu: function (options = {}) {
@@ -160,29 +158,6 @@ module.exports = {
             }));
     },
 
-    getInGameChatChannelSelectMenu: function (guildId, chatChannel) {
-        return new Discord.ActionRowBuilder().addComponents(
-            module.exports.getSelectMenu({
-                customId: 'InGameChatChannel',
-                placeholder: Client.client.intlGet(guildId, 'inGameChatChannelCurrent', {
-                    channel: Client.client.intlGet(guildId,
-                        (normalizeChannel(chatChannel) === CHANNELS.CLAN) ?
-                            'inGameChatChannelClan' : 'inGameChatChannelTeam')
-                }),
-                options: [
-                    {
-                        label: Client.client.intlGet(guildId, 'inGameChatChannelTeam'),
-                        description: Client.client.intlGet(guildId, 'inGameChatChannelTeamDesc'),
-                        value: CHANNELS.TEAM
-                    },
-                    {
-                        label: Client.client.intlGet(guildId, 'inGameChatChannelClan'),
-                        description: Client.client.intlGet(guildId, 'inGameChatChannelClanDesc'),
-                        value: CHANNELS.CLAN
-                    }]
-            }));
-    },
-
     /*
         Level of the server-log channel. The values are the ids of util/logLevels.js, so the relay understands
         them directly.
@@ -215,33 +190,6 @@ module.exports = {
                         description: Client.client.intlGet(guildId, 'serverLogLevelFullDesc'),
                         value: 'full'
                     }]
-            }));
-    },
-
-    /*
-        The interval of the camera watch. The values are the ones of util/cameraWatch.js, so the handler and the menu can
-        never disagree about what an interval is.
-    */
-    getCameraWatchIntervalSelectMenu: function (guildId, intervalSeconds) {
-        const current = CameraWatch.normalizeIntervalSeconds(intervalSeconds);
-
-        return new Discord.ActionRowBuilder().addComponents(
-            module.exports.getSelectMenu({
-                customId: 'CameraWatchInterval',
-                placeholder: Client.client.intlGet(guildId, 'cameraWatchIntervalCurrent', {
-                    interval: CameraWatch.formatInterval(current)
-                }),
-                options: CameraWatch.INTERVAL_OPTIONS.map((seconds) => {
-                    const interval = CameraWatch.formatInterval(seconds);
-
-                    return {
-                        label: interval,
-                        description: Client.client.intlGet(guildId, 'cameraWatchIntervalOptionDesc', {
-                            interval: interval
-                        }),
-                        value: `${seconds}`
-                    };
-                })
             }));
     },
 

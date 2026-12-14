@@ -4,7 +4,6 @@
 - **/alarm** - Change the image of a paired Smart Alarm.
 - **/alias** - Create an alias for a command/sequence of characters.
 - **/blacklist** - Blacklist a user from using the bot.
-- **/cameras** - Cameras of the server: list, add, snapshot and the stranger watch.
 - **/cctv** - Get cctv camera codes for monuments.
 - **/craft** - Display the cost to craft an item.
 - **/credentials** - Log in with Steam, show or remove the registered accounts.
@@ -115,5 +114,4 @@
 - Communicate with teammates from In-Game to Discord and vice versa.
 - Get activity information in the `activity` Text-Channel on Discord: Smart Devices not reachable, teammate connect/disconnect/leave/join/death, Smart Alarms, raid reports, storage alerts, upkeep warnings, server went offline/online, map wipe (with checklist), decay, tracker notifications, the weekly team report etc...
 - Create Battlemetrics Trackers to track players or groups.
-- Camera stranger watch: players that are not in the team are posted with a picture.
 - `/status` shows the health of the bot, the Serverlog channel mirrors the log for the administrators.

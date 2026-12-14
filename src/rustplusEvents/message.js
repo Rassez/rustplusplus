@@ -19,7 +19,6 @@
 
 */
 
-const ClanChatHandler = require('../handlers/clanChatHandler.js');
 const CommandHandler = require('../handlers/inGameCommandHandler.js');
 const Constants = require('../util/constants.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
@@ -32,7 +31,6 @@ const SwitchTimeouts = require('../util/switchTimeouts.js');
 const TeamChatHandler = require("../handlers/teamChatHandler.js");
 const TeamHandler = require('../handlers/teamHandler.js');
 const KeyedThrottle = require('../util/keyedThrottle.js');
-const { CHANNELS } = require('../util/inGameChat.js');
 
 /* A tool cupboard is read this long after its push, as before the throttle. */
 const TOOL_CUPBOARD_READ_DELAY_MS = 2000;
@@ -83,15 +81,6 @@ async function messageBroadcast(rustplus, client, message) {
     else if (message.broadcast.hasOwnProperty('entityChanged')) {
         messageBroadcastEntityChanged(rustplus, client, message);
     }
-    else if (message.broadcast.hasOwnProperty('clanChanged')) {
-        messageBroadcastClanChanged(rustplus, client, message);
-    }
-    else if (message.broadcast.hasOwnProperty('clanMessage')) {
-        messageBroadcastClanMessage(rustplus, client, message);
-    }
-    else if (message.broadcast.hasOwnProperty('cameraRays')) {
-        messageBroadcastCameraRays(rustplus, client, message);
-    }
     else {
         /* Diagnostic (RPP_DEBUG=true): log broadcasts that rustplusplus does not handle yet. */
         rustplus.log(client.intlGet(null, 'infoCap'),
@@ -113,14 +102,7 @@ async function messageBroadcastTeamChanged(rustplus, client, message) {
 }
 
 async function messageBroadcastTeamMessage(rustplus, client, message) {
-    await handleInGameChatMessage(rustplus, client, message.broadcast.teamMessage.message, CHANNELS.TEAM);
-}
-
-/*
-    Handles an in-game chat message of the team chat or of the clan chat. In-Game commands are read from both
-    channels, the bot writes its own messages to the channel configured in the settings.
-*/
-async function handleInGameChatMessage(rustplus, client, chatMessage, chatChannel) {
+    const chatMessage = message.broadcast.teamMessage.message;
     const instance = client.getInstance(rustplus.guildId);
     const steamId = chatMessage.steamId.toString();
 
@@ -178,17 +160,7 @@ async function handleInGameChatMessage(rustplus, client, chatMessage, chatChanne
         }));
     }
 
-    await forwardChatMessageToDiscord(rustplus, client, chatMessage, chatChannel);
-}
-
-/* Mirrors an in-game chat message into the Discord channel of the same chat. */
-async function forwardChatMessageToDiscord(rustplus, client, chatMessage, chatChannel) {
-    if (chatChannel === CHANNELS.CLAN) {
-        await ClanChatHandler.handler(rustplus, client, chatMessage);
-    }
-    else {
-        await TeamChatHandler(rustplus, client, chatMessage);
-    }
+    await TeamChatHandler(rustplus, client, chatMessage);
 }
 
 async function messageBroadcastEntityChanged(rustplus, client, message) {
@@ -204,19 +176,6 @@ async function messageBroadcastEntityChanged(rustplus, client, message) {
     else if (instance.serverList[rustplus.serverId].storageMonitors.hasOwnProperty(entityId)) {
         messageBroadcastEntityChangedStorageMonitor(rustplus, client, message);
     }
-}
-
-async function messageBroadcastCameraRays(rustplus, client, message) {
-    /* Not implemented */
-}
-
-async function messageBroadcastClanChanged(rustplus, client, message) {
-    /* The paired account joined, left or changed its clan: refresh the cached clan info. */
-    await ClanChatHandler.updateClanInfo(rustplus, client);
-}
-
-async function messageBroadcastClanMessage(rustplus, client, message) {
-    await handleInGameChatMessage(rustplus, client, message.broadcast.clanMessage.message, CHANNELS.CLAN);
 }
 
 async function messageBroadcastEntityChangedSmartSwitch(rustplus, client, message) {

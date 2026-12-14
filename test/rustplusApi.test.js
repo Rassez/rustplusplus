@@ -99,9 +99,7 @@ Test.describe('RustPlusApi protocol table', () => {
         }
     });
 
-    Test.it('has a named wrapper for the clan and nexus requests', () => {
-        for (const method of ['getClanChatAsync', 'setClanMotdAsync', 'getNexusAuthAsync']) {
-            Assert.strictEqual(typeof (RustPlus.prototype[method]), 'function', `${method} is missing`);
-        }
+    Test.it('has a named wrapper for the nexus request', () => {
+        Assert.strictEqual(typeof RustPlus.prototype.getNexusAuthAsync, 'function');
     });
 });

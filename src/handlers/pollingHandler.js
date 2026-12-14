@@ -20,7 +20,6 @@
 
 const Info = require('../structures/Info');
 const InformationHandler = require('../handlers/informationHandler.js');
-const CameraWatchHandler = require('../handlers/cameraWatchHandler.js');
 const MapMarkers = require('../structures/MapMarkers.js');
 const MapEvents = require('../util/mapEvents.js');
 const SmartAlarmHandler = require('../handlers/smartAlarmHandler.js');
@@ -381,16 +380,6 @@ module.exports = {
             cycle (all poll-based updates) before.
         */
         await runHandler(rustplus, client, 'the smart alarms', () => SmartAlarmHandler.handler(rustplus, client));
-        if (stale()) return;
-
-        /*
-            The camera watch runs detached: a check needs a photo's worth of frames (seconds), the poll must not wait for
-            it. It guards itself (one round at a time, an interval, a pause while the paired account is on the server).
-        */
-        CameraWatchHandler.handler(rustplus, client).catch((e) => {
-            rustplus.log(client.intlGet(null, 'warningCap'),
-                `The camera watch failed: ${e && e.message ? e.message : e}`, 'warn');
-        });
     },
 
     /* For tests. */

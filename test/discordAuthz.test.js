@@ -20,7 +20,7 @@
 
 /*
     Authorization and acknowledgement of Discord interactions: buttons, select menus, modals, the commands channel,
-    aliases and the team/clan chat relay. The Discord client is stubbed, nothing is sent.
+    aliases and the team chat relay. The Discord client is stubbed, nothing is sent.
 */
 
 const Assert = require('node:assert');
@@ -90,7 +90,7 @@ function fakeInstance(activeServer = null) {
         activeServer: activeServer,
         channelId: {
             servers: 'servers', switches: 'switches', switchGroups: 'switchGroups', alarms: 'alarms',
-            storageMonitors: 'storageMonitors', teamchat: 'teamchat', clanchat: 'clanchat'
+            storageMonitors: 'storageMonitors', teamchat: 'teamchat'
         },
         generalSettings: { smartSwitchNotifyInGameWhenChangedFromDiscord: false },
         serverList: {
@@ -303,24 +303,22 @@ Test.describe('interactionCreate', () => {
     });
 });
 
-Test.describe('team and clan chat relay', () => {
-    for (const [name, channel] of [['sendTeamChatMessage', 'teamchat'], ['sendClanChatMessage', 'clanchat']]) {
-        Test.it(`${name} does not turn an in-game @everyone into a ping`, async (t) => {
-            const sent = [];
-            const instance = fakeInstance();
-            patch(t, Client, 'client', { getInstance: () => instance });
-            patch(t, DiscordMessages, 'sendMessage', async (guildId, content, messageId, channelId) => {
-                sent.push({ content, channelId });
-            });
-
-            await DiscordMessages[name]('guildId', { steamId: '1', name: 'Bob', message: 'raid @everyone @here' });
-
-            Assert.strictEqual(sent.length, 1);
-            Assert.strictEqual(sent[0].channelId, channel);
-            Assert.strictEqual(sent[0].content.content, undefined);
-            Assert.deepStrictEqual(sent[0].content.allowedMentions, { parse: [] });
+Test.describe('team chat relay', () => {
+    Test.it('does not turn an in-game @everyone into a ping', async (t) => {
+        const sent = [];
+        const instance = fakeInstance();
+        patch(t, Client, 'client', { getInstance: () => instance });
+        patch(t, DiscordMessages, 'sendMessage', async (guildId, content, messageId, channelId) => {
+            sent.push({ content, channelId });
         });
-    }
+
+        await DiscordMessages.sendTeamChatMessage('guildId', { steamId: '1', name: 'Bob', message: 'raid @everyone @here' });
+
+        Assert.strictEqual(sent.length, 1);
+        Assert.strictEqual(sent[0].channelId, 'teamchat');
+        Assert.strictEqual(sent[0].content.content, undefined);
+        Assert.deepStrictEqual(sent[0].content.allowedMentions, { parse: [] });
+    });
 });
 
 Test.describe('aliases', () => {

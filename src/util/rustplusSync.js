@@ -60,15 +60,6 @@ function toEntityIdString(entityId) {
     return value.toString();
 }
 
-/* Cameras of the account state, the Rust+ app lists them for the CCTV codes. */
-function parseCameras(cameras) {
-    if (!Array.isArray(cameras)) return [];
-
-    return cameras
-        .filter((camera) => camera && camera.identifier)
-        .map((camera) => ({ identifier: `${camera.identifier}`, icon: camera.icon ? `${camera.icon}` : null }));
-}
-
 /* Paired entities of the account state, grouped by AppEntityType. */
 function parseDevices(entityCategories) {
     const devices = [];
@@ -113,7 +104,6 @@ function parseSyncPayload(payload) {
             seed: Number.isFinite(server.seed) ? server.seed : null,
             wipeTime: (server.wipeTime && Number.isFinite(server.wipeTime.unix)) ? server.wipeTime.unix : null,
             isSubscribed: server.isSubscribed === true,
-            cameras: parseCameras(server.cameras),
             devices: parseDevices(server.entityCategories),
         })),
     };
@@ -147,7 +137,6 @@ function createServerEntry(data, existing, steamId, options = {}) {
         timeTillDay: null,
         timeTillNight: null,
         customCameraGroups: {},
-        watchedCameras: {},
     }, existing || {});
 
     /*
