@@ -190,6 +190,37 @@ function guildsOfAccount(client, steamId) {
     return guildIds;
 }
 
+/*
+    The cause of a death ("You were killed by ...") only reaches the dead player's own account, so it is shared in the
+    team chat of every guild whose connected server has that player in the team (setting: in-game death notifications).
+    The direct message still comes from the history (see discordEvents/ready.js).
+*/
+function reportDeathCause(client, steamId, notification) {
+    const results = [];
+    const title = notification && notification.title ? `${notification.title}` : '';
+    if (title === '') return [{ kind: 'death', handled: false }];
+
+    for (const guildId of guildsOfAccount(client, steamId)) {
+        const rustplus = client.rustplusInstances ? client.rustplusInstances[guildId] : null;
+        if (!rustplus || !rustplus.isOperational || !rustplus.team) continue;
+        if (!rustplus.generalSettings || !rustplus.generalSettings.deathNotify) continue;
+
+        const player = rustplus.team.getPlayer(`${steamId}`);
+        if (!player) continue;
+
+        try {
+            rustplus.sendInGameMessage(`${player.name}: ${title}`);
+            results.push({ kind: 'death', guildId: guildId, handled: true });
+        }
+        catch (e) {
+            client.log(client.intlGet(null, 'warningCap'),
+                `Rust+ push: the death cause for ${guildId} failed: ${e && e.message ? e.message : e}`, 'warn');
+        }
+    }
+
+    return results.length !== 0 ? results : [{ kind: 'death', handled: false }];
+}
+
 function isConnectedTo(client, guildId, serverKey) {
     const rustplus = client.rustplusInstances ? client.rustplusInstances[guildId] : null;
 
@@ -599,7 +630,7 @@ async function handle(client, steamId, notification, deps = {}) {
         return [{ kind: kind, handled: true }];
     }
 
-    if (kind === 'death') return [{ kind: kind, handled: false }];
+    if (kind === 'death') return reportDeathCause(client, steamId, notification);
 
     if (kind === 'other') {
         /* Logged, token fields left out: the formats of new kinds are only known from what arrives. */
