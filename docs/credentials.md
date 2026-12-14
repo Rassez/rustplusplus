@@ -7,48 +7,28 @@
 
 ## Logging in
 
-Run `/credentials login` in Discord. The bot offers three ways, all of them end in the same login:
+1. Install the rustplusplus credential extension for
+   [Chrome](https://chromewebstore.google.com/detail/rustplusplus-credential-a/ooahmkklkanfgfmphpknpcgdpdcoikhe) or
+   [Firefox](https://addons.mozilla.org/en-US/firefox/addon/rustplusplus-credential-app/) (1.1.0 or newer).
+2. Open https://rustplusplus-credentials.netlify.app/, press **Log In** and sign in with Steam.
+3. Copy the `/credentials add ...` command and paste it in a Discord channel the bot can read.
 
-| Way | Secret goes through Discord? | Renews itself |
-|---|---|---|
-| **QR code (Steam app)** - recommended | no | yes, the Steam refresh token is stored |
-| **Paste token** | only the Rust+ account token | no, the bot reminds you by DM |
-| **Password** | Steam account name, password and Steam Guard code (ephemeral) | yes, the Steam refresh token is stored |
+The bot only uses `rustplus_auth_token` of the command: it carries the steam id and the expiry, and the bot registers
+its own push device. The other options are accepted so the command can be pasted as it is. Without the extension, the
+token can be copied out of the web app ([FAQ.md](../FAQ.md#reading-the-values-manually-in-the-browser)).
 
-### QR code
+The command contains a credential: do not post it as a normal message. The extension and its website are made by a third
+party and see the token, like the bot does. The token gives access to Rust+, not to the Steam account.
 
-1. `/credentials login` → **QR code (Steam app)**.
-2. Scan the picture with the Steam app (or open the link on a phone that is signed in to Steam) and confirm the login
-   there.
-3. The bot polls Steam and reports the result. The challenge expires after a few minutes, press the button again then.
-
-The picture is rendered by the bot itself: the challenge is a one time login approval and is never sent to a QR service.
-
-### Paste token
-
-1. Open https://app.playrust.com, log in and open a server of the account.
-2. Copy the value `authentication.token` out of the DevTools console or the IndexedDB (`rustplus-cache`, store
-   `cache`) - the snippet is in [FAQ.md](../FAQ.md#reading-the-values-manually-in-the-browser).
-3. `/credentials login` → **Paste token** and paste the value.
-
-This way stores no Steam refresh token, so the bot cannot renew the login itself: `RPP_CREDENTIALS_EXPIRY_WARNING`
-(default 3 days) before the token expires the Discord user that logged in gets a direct message, and the same message
-once it has expired.
-
-### Password
-
-1. `/credentials login` → **Password**.
-2. Steam account name and password, then the Steam Guard confirmation in the app (**Confirmed**) or the code
-   (**Enter code**).
-
-The answer is ephemeral, only you see the response - but Discord transmits the text. Use the QR code or the token if you
-do not want that.
+The bot stores no Steam refresh token, so it cannot renew the login itself: `RPP_CREDENTIALS_EXPIRY_WARNING` (default 3
+days) before the token expires the Discord user that logged in gets a direct message, and the same message once it has
+expired. Run the same steps again then. The token lives ~14 days, Facepunch can refuse it earlier.
 
 ## What the login stores
 
 | File | Content |
 |---|---|
-| `credentials/rustplusAuth/<steamId>.json` | account token, expiry, server list (name → pairing id) and - for the QR and password login - the Steam refresh token |
+| `credentials/rustplusAuth/<steamId>.json` | account token, expiry, server list (name → pairing id) and - only for the headless `npm run rustplus:login` - the Steam refresh token |
 | `credentials/<guildId>.json` | which Discord user owns which steam account, `hoster` is the first one |
 
 Afterwards the bot writes the pairing ids into the servers of the guild whose name matches, posts the messages of new
@@ -67,7 +47,7 @@ of their token, `/credentials remove` and `/credentials set_hoster` manage them.
   `RPP_CREDENTIALS_EXPIRY_CHECK_INTERVAL` (default 1 hour) and sends a direct message before and after the expiry, each
   state once per token.
 * The refresh token dies when the Steam password is changed or all devices are deauthorized - after that the log says
-  `No Steam refresh token stored, a new login is required.` and `/credentials login` is needed once.
+  `No Steam refresh token stored, a new login is required.` and `/credentials add` is needed once.
 
 ## Why no FCM credentials anymore?
 
@@ -91,7 +71,7 @@ the old one with `not_found`. So the token is renewed in exactly one place, `uti
 - a rejected token (`401`/`403` of the history read or of the handshake) is renewed on the second rejection in a row,
   at most once every two minutes,
 - after three renewals without a working connection the account is left alone for 30 minutes and the owner of the
-  credentials gets a direct message to run `/credentials login`,
+  credentials gets a direct message to run `/credentials add`,
 - no renewal while a connection of the account runs on the stored token and answered a poll within the last two
   minutes - the token evidently works, the refusal is a proxy, a rate limit or a hiccup of Facepunch,
 - a renewal that returns the same token rebuilds nothing; a proactive renewal whose new token still expires inside
@@ -119,7 +99,7 @@ nothing.
 With `RPP_PUSH_ENABLED=true` (default) the bot registers every stored login as a device of the Rust+ app, the same
 way the Rust+ app and the rustplusplus credential application do (`util/rustplusPush.js`):
 
-1. the account token of the Steam login (nothing to do, `/credentials login` stored it),
+1. the account token of the Steam login (nothing to do, `/credentials add` stored it),
 2. a registration with Google as an Android device of the Rust+ app (android id, security token, FCM token),
 3. an Expo push token for that device,
 4. `POST /api/push/register`: Facepunch sends the notifications of the account to that device.

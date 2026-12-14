@@ -411,7 +411,7 @@ Test.describe('DiscordMessages.sendDeathDirectMessage', () => {
         };
 
         Assert.strictEqual(await DiscordMessages.sendDeathDirectMessage('guildId', { text: 'You were killed' }), 0);
-        Assert.ok(logs.some((text) => text.includes('/credentials login')));
+        Assert.ok(logs.some((text) => text.includes('/credentials add')));
     });
 });
 

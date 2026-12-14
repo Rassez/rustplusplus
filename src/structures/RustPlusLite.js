@@ -71,7 +71,7 @@ class RustPlusLite extends RustPlusLib {
             if (RustPlusTransport.isRelayAddress(this.server) || !this.server || !this.port) {
                 this.log(Client.client.intlGet(null, 'warningCap'),
                     `There is no Rust+ login stored for the leader ${this.playerId}, the connection of the team ` +
-                    'leader is not tracked. Use "/credentials login" in Discord with that Steam account.', 'warn');
+                    'leader is not tracked. Use "/credentials add" in Discord with that Steam account.', 'warn');
 
                 return undefined;
             }

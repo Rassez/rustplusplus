@@ -21,7 +21,7 @@
 /*
     Registers the bot as a device of the Rust+ app, so Facepunch sends it the push notifications of the account (raid
     alarms, team logins, smart alarms, pairings). The same four steps the Rust+ app and the rustplusplus credential
-    application do - only the first one needs a person, and the bot already did it with /credentials login:
+    application do - only the first one needs a person, and the bot already did it with /credentials add:
 
     1. the Rust+ account token (Steam login, util/rustplusLogin.js),
     2. a registration with Google as an Android device of the Rust+ app -> android id, security token, FCM token,

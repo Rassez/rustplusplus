@@ -5,7 +5,7 @@
     the Rust+ app: wss://companion-rust.facepunch.com/socket/<server uuid> with the account token sent as a
     websocket subprotocol. That token is created by the Steam login of the Rust+ web app.
 
-    The normal way to log in is the Discord command "/credentials login" - it runs exactly the same code. This
+    The normal way to log in is the Discord command "/credentials add" - it runs exactly the same code. This
     script is the headless variant for servers without Discord access (Docker without the bot running, cron, ...).
 
     Usage:

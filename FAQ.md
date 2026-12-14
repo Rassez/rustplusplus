@@ -28,11 +28,11 @@ cached for `RPP_RUSTPLUS_SYNCDATA_INTERVAL` (default 5 minutes), so a short hist
 
 * `Rust+ pairing of <server> renewed, reconnecting with the new player token.` - the pairing was adopted.
 * `Paired device <id> was adopted from the notification history.` - a switch/alarm/storage monitor was adopted.
-* `Could not read the pairing history: ...` - the stored account token is not usable anymore, `/credentials login`
+* `Could not read the pairing history: ...` - the stored account token is not usable anymore, `/credentials add`
   signs in again.
 
 A pairing that happened while the bot was **offline** is adopted right after the next start (or with
-`/credentials login`), because the history keeps it.
+`/credentials add`), because the history keeps it.
 
 If you're still not getting any notifications and you are simultaneously using the rust companion app and are successfully getting pairing notifications there, this could be the issue. While it's possible to run both apps at the same time, it's not recommended. The reason for this is that using the same steam account credentials in different places makes the notifications a bit unstable, some notifications might still get through. In the scenario of trying to pair a server or a smart device, you can just try doing several attempts of pairing and eventually it will get through.
 
@@ -104,12 +104,12 @@ Rust+ app does it (see [the transport the Rust+ app uses](#the-transport-the-rus
 
 | Transport | Endpoint | When it is used |
 |---|---|---|
-| authenticated relay | `wss://companion-rust.facepunch.com/socket/<pairing-id>?v=<build>` | normal path: whenever an account token (`/credentials login`) and the pairing id of the server are known |
+| authenticated relay | `wss://companion-rust.facepunch.com/socket/<pairing-id>?v=<build>` | normal path: whenever an account token (`/credentials add`) and the pairing id of the server are known |
 | direct | `ws://<server-ip>:<app-port>` | legacy fallback without a login - **removed by Facepunch**, it does not work anymore |
 | Facepunch proxy | `wss://companion-rust.facepunch.com/game/<server-ip>/<app-port>` | legacy fallback without a login - disabled by Facepunch as well |
 
 So a reconnect loop almost always means the login is missing, expired or does not list the server: run
-`/credentials login` in Discord again (see [Credentials](docs/credentials.md)). The log says which case it is
+`/credentials add` in Discord again (see [Credentials](docs/credentials.md)). The log says which case it is
 (`No Rust+ account token stored ...`, `The stored Rust+ account token has expired ...`, `The server id of ... is
 unknown ...`).
 
@@ -156,7 +156,7 @@ offline. Combined with `ECONNRESET` on the direct connection this matches the re
 Rust server code: **as of 2026-11-07 neither legacy endpoint is reachable for third party clients.** The
 authenticated relay (next section) is what the Rust+ app and the bot use instead.
 
-Without a login the bot keeps retrying these legacy endpoints; with `/credentials login` it uses the relay and does
+Without a login the bot keeps retrying these legacy endpoints; with `/credentials add` it uses the relay and does
 not depend on them.
 
 ### The transport the Rust+ app uses (verified 2026-11-07)
@@ -189,50 +189,28 @@ know (an unauthenticated or unknown request never reaches the upgrade).
 
 <a name="logging-in-with-steam"></a>
 
-The server id and the account token come from a Steam login of the Rust+ web app. `/credentials login` offers three
-ways, all of them run the same login and store the same file.
+The server id and the account token come from a Steam login of the Rust+ web app.
 
-| Way | Secret goes through Discord? | Renews itself |
-|---|---|---|
-| **QR code** - button *QR code (Steam app)* | no, the code is only an approval | yes, the Steam refresh token is stored |
-| **Paste token** - button *Paste token* | only the account token, no password | no, the token lives ~14 days, the bot reminds you by DM |
-| **Password** - button *Password* | yes, account name, password and Steam Guard code | yes, the Steam refresh token is stored |
+1. Install the rustplusplus credential extension for
+   [Chrome](https://chromewebstore.google.com/detail/rustplusplus-credential-a/ooahmkklkanfgfmphpknpcgdpdcoikhe) or
+   [Firefox](https://addons.mozilla.org/en-US/firefox/addon/rustplusplus-credential-app/) (1.1.0 or newer).
+2. Open https://rustplusplus-credentials.netlify.app/, press **Log In** and sign in with Steam.
+3. Copy the `/credentials add ...` command and paste it in a Discord channel the bot can read.
 
-#### QR code (recommended: nothing is typed into Discord)
+The bot only uses `rustplus_auth_token` of the command: it carries the steam id and the expiry, and the bot registers
+its own push device. The other options are accepted so the command can be pasted as it is. Without the extension, the
+token can be copied out of the web app ([FAQ.md](#reading-the-values-manually-in-the-browser)).
 
-1. Run `/credentials login` and press **QR code (Steam app)**.
-2. The bot renders the Steam challenge as a picture. Scan it with the Steam app (or open the link on a phone that is
-   signed in to Steam) and confirm the login there.
-3. Steam asks whether the device may be authorized - the same confirmation the password login gets. The bot is
-   already polling, the message turns into the success report.
+The command contains a credential: do not post it as a normal message. The extension and its website are made by a third
+party and see the token, like the bot does. The token gives access to Rust+, not to the Steam account.
 
-The QR code is a one time login approval: the bot renders it locally (it is never sent to a QR service) and the
-message is ephemeral. The challenge expires after a few minutes, press **QR code** again then.
+The bot stores no Steam refresh token, so it cannot renew the login itself: `RPP_CREDENTIALS_EXPIRY_WARNING` (default 3
+days) before the token expires the Discord user that logged in gets a direct message, and the same message once it has
+expired. Run the same steps again then. The token lives ~14 days, Facepunch can refuse it earlier.
 
-#### Paste token (no Steam app needed)
+#### What the login does afterwards
 
-1. Open https://app.playrust.com, log in and open a server of the account.
-2. Open the DevTools console and run the snippet of *Reading the values manually in the browser* below, or open the
-   page's IndexedDB (`rustplus-cache`, store `cache`) and copy `authentication.token`.
-3. Run `/credentials login` → **Paste token** and paste the value.
-
-The token carries the steam id and its expiry, so the bot needs nothing else. It stores no Steam refresh token, which
-means the login cannot renew itself: `RPP_CREDENTIALS_EXPIRY_WARNING` (default 3 days) before the token expires the
-bot sends the Discord user that logged in a direct message, and the same message when it has expired.
-
-#### Password (fallback)
-
-1. Run `/credentials login` → **Password** (needs the usual admin permissions).
-2. The modal asks for the Steam account name and password. The answer is ephemeral, only you see the response - but
-   Discord itself transmits the text, so use it on a server you trust.
-3. Steam Guard: approve the push message in the Steam app and press **Confirmed** - the bot polls Steam immediately.
-   If Steam asks for a code instead (e-mail or authenticator), press **Enter code**. Both buttons are shown when
-   Steam accepts both ways.
-
-#### What every way does afterwards
-
-The bot stores `credentials/rustplusAuth/<steamId>.json` (token, server list and - for the QR and password login -
-the Steam refresh token), registers the Discord user as the owner of the account, writes the pairing id into every
+The bot stores `credentials/rustplusAuth/<steamId>.json` (token and server list), registers the Discord user as the owner of the account, writes the pairing id into every
 server of the guild whose name matches, posts the messages of new servers and devices, reconnects the active server
 and shows the expiry date.
 
@@ -254,7 +232,7 @@ node scripts/rustplusLogin.js --account=<name>     # password: RPP_STEAM_PASSWOR
 Notes:
 
 * The login needs no browser and no extra program: `steam-session` talks to the Steam login servers directly.
-* In Docker, mount the `credentials/rustplusAuth` folder (or run `/credentials login` once inside the running bot).
+* In Docker, mount the `credentials/rustplusAuth` folder (or run `/credentials add` once inside the running bot).
 * The pairing id is also stored when a server is paired (`id` of the pairing notification), so the login file is
   only needed for the token.
 * Without a token the bot falls back to the direct/proxy transports (`RPP_RUSTPLUS_TRANSPORT`), which Facepunch
@@ -271,7 +249,7 @@ authenticated relay socket, and the account state lists the servers of the accou
                  "entityCategories": [ { "entities": [ { "entityId": {...}, "type": 1, "name": "..." } ] } ] } ] }
 ```
 
-`/credentials login` therefore writes missing servers and adopts switches, alarms and storage monitors on its own,
+`/credentials add` therefore writes missing servers and adopts switches, alarms and storage monitors on its own,
 with the names from the Rust+ app (`type` 1 = switch, 2 = alarm, 3 = storage monitor). A server without `ip/port`
 in the account state is keyed `relay-<uuid>`, which is exactly what the authenticated socket needs.
 
@@ -283,7 +261,7 @@ within seconds. Everything else is read from the account itself:
 
 The FCM listener used to send a **direct message** for every death of the account. The history carries the same
 notification (`"type": "death"`), so the bot reports it again: the direct message goes to every Discord user that
-registered a steam account with `/credentials login` (the hoster first, see `credentials/<guildId>.json`).
+registered a steam account with `/credentials add` (the hoster first, see `credentials/<guildId>.json`).
 
 * the toggle **DEATH DM** in the notification settings switches it on and off (on by default),
 * it works while the bot runs and after a restart - a death that happened while the bot was offline is reported on the
@@ -303,12 +281,14 @@ the same list the app and app.playrust.com show). It contains everything:
             \"playerToken\":-395561831,\"entityId\":\"116582\",\"entityType\":\"1\",\"entityName\":\"Smart Switch\"}" }
 ```
 
-`util/rustplusHistory.js` reads that history, `/credentials login` adopts the devices right away and
+`util/rustplusHistory.js` reads that history, `/credentials add` adopts the devices right away and
 `RPP_RUSTPLUS_HISTORY_INTERVAL` (default 5 minutes, a few seconds make a pairing appear almost instantly) keeps doing
 it while the bot runs - the Discord message of the new switch/alarm is posted as well. **No tapping in the app, no FCM
 credentials.**
 
-#### The token renews itself
+#### The token of a headless login renews itself
+
+Only for `npm run rustplus:login`, a token of `/credentials add` is replaced by hand.
 
 1. The login stores the **Steam refresh token** next to the account token (`steamRefreshToken` in
    `credentials/rustplusAuth/<steamId>.json`).
@@ -320,7 +300,7 @@ credentials.**
 3. For cron / a bot that is not running: `node scripts/rustplusLogin.js --renew` (all stored accounts) or
    `--renew=<steamId>`, also without a password.
 4. The refresh token dies when the Steam password is changed or all devices are deauthorized - after that the log
-   says `No Steam refresh token stored, a new login is required.` and `/credentials login` is needed once.
+   says `No Steam refresh token stored, a new login is required.` and `/credentials add` is needed once.
 
 #### How it is built
 
@@ -331,10 +311,7 @@ credentials.**
 | `src/util/rustplusAuth.js` | reads/writes `credentials/rustplusAuth/<steamId>.json`, resolves server names -> ids |
 | `src/util/rustplusLogin.js` | Steam login (`steam-session`), Rust+ login, `/api/syncData` |
 | `src/util/rustplusLoginPages.js` | HTTP/HTML part of the browser flow (cookie jar, forms, page parsing) |
-| `src/handlers/credentialsLoginHandler.js` | the Discord flow (`/credentials login`: QR code, pasted token, password form; code modal, reconnect) |
-| `src/discordTools/discordButtons.js` | the three login buttons (`CredentialsLoginQr/Token/Password`) |
-| `src/discordTools/discordModals.js` | the password and the token modal |
-| `qrcode` (dependency) | renders the Steam QR challenge locally, the URL never goes to a QR service |
+| `src/handlers/credentialsLoginHandler.js` | the Discord flow (`/credentials add`: store the token, adopt the servers, reconnect) |
 | `src/util/steamTimePlayed.js` | Steam playtime as Steam reports it (`RPP_STEAM_API_KEY`), not shown anywhere at the moment |
 
 `src/util/steamTimePlayed.js` reads the Rust playtime of a steam account (the number the Steam profile shows) and

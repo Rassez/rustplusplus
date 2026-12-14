@@ -683,7 +683,7 @@ module.exports = {
         if (userIds.length === 0) {
             Client.client.log(Client.client.intlGet(null, 'warningCap'),
                 'Raid mode: no Discord user is registered for the Rust+ account, no direct message was sent. Use ' +
-                '"/credentials login" to register one.', 'warn');
+                '"/credentials add" to register one.', 'warn');
             return 0;
         }
 
@@ -714,7 +714,7 @@ module.exports = {
         if (userIds.length === 0) {
             Client.client.log(Client.client.intlGet(null, 'warningCap'),
                 'No Discord user is registered for the Rust+ account, the death notification was not sent as a direct ' +
-                'message. Use "/credentials login" to register one.', 'warn');
+                'message. Use "/credentials add" to register one.', 'warn');
             return 0;
         }
 

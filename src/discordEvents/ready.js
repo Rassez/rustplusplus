@@ -365,7 +365,7 @@ module.exports = {
                 if (!server.serverIp || !server.appPort) {
                     client.log(client.intlGet(null, 'warningCap'),
                         `The server "${server.title}" (${serverId}) has no address and no pairing id, it is ` +
-                        'skipped. Pair it again in the Rust+ app or use "/credentials login" in Discord.',
+                        'skipped. Pair it again in the Rust+ app or use "/credentials add" in Discord.',
                         'warning');
                     continue;
                 }

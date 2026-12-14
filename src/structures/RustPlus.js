@@ -521,7 +521,7 @@ class RustPlus extends RustPlusLib {
     /*
         The Rust+ app talks to Facepunch's relay with one authenticated websocket per server, addressed by the
         server id (the pairing uuid) instead of ip:port. The account token comes from the Steam login of the Rust+
-        web app ("/credentials login" in Discord or scripts/rustplusLogin.js), the server id is stored next to the
+        web app ("/credentials add" in Discord or scripts/rustplusLogin.js), the server id is stored next to the
         other server data.
     */
     resolveAuthenticatedTransport() {
@@ -545,19 +545,19 @@ class RustPlus extends RustPlusLib {
         if (this.authToken === null) {
             this.log(Client.client.intlGet(null, 'warningCap'),
                 'No Rust+ account token stored for this steam account, the bot falls back to the direct ' +
-                'connection (removed by Facepunch). Use "/credentials login" in Discord to log in with Steam.', 'warn');
+                'connection (removed by Facepunch). Use "/credentials add" in Discord to log in with Steam.', 'warn');
         }
         else if (RustPlusAuth.isTokenExpired(auth)) {
             this.log(Client.client.intlGet(null, auth && auth.steamRefreshToken ? 'infoCap' : 'warningCap'),
                 (auth && auth.steamRefreshToken) ?
                     'The stored Rust+ account token has expired, it is renewed before connecting.' :
-                    'The stored Rust+ account token has expired. Use "/credentials login" in Discord again.',
+                    'The stored Rust+ account token has expired. Use "/credentials add" in Discord again.',
                 (auth && auth.steamRefreshToken) ? 'info' : 'warn');
         }
         else if (this.serverGuid === null) {
             this.log(Client.client.intlGet(null, 'warningCap'),
                 `The server id of "${server ? server.title : this.serverId}" is unknown, it is not listed in the ` +
-                'login file. Use "/credentials login" in Discord again.', 'warn');
+                'login file. Use "/credentials add" in Discord again.', 'warn');
         }
 
         return this.serverGuid !== null && this.authToken !== null;
@@ -600,7 +600,7 @@ class RustPlus extends RustPlusLib {
                 this.log(Client.client.intlGet(null, 'errorCap'),
                     `There is no usable Rust+ login for ${this.playerId}, so "${this.serverId}" cannot be connected: ` +
                     'the server is reached through the relay socket, which needs the account token. Use ' +
-                    '"/credentials login" in Discord to sign in with Steam.', 'error');
+                    '"/credentials add" in Discord to sign in with Steam.', 'error');
 
                 this.scheduleAuthRetry('The Rust+ login of this steam account is missing.');
                 return undefined;
@@ -615,7 +615,7 @@ class RustPlus extends RustPlusLib {
             if (!this.server || !this.port) {
                 this.log(Client.client.intlGet(null, 'errorCap'),
                     `The address of the server "${this.serverId}" is unknown, it cannot be connected. ` +
-                    'Use "/credentials login" in Discord: the login reads the servers, their address and the ' +
+                    'Use "/credentials add" in Discord: the login reads the servers, their address and the ' +
                     'pairing id from the Rust+ account.', 'error');
 
                 this.scheduleAuthRetry('The address of the server is unknown.');
@@ -708,7 +708,7 @@ class RustPlus extends RustPlusLib {
         }
 
         this.log(Client.client.intlGet(null, 'errorCap'),
-            `The Rust+ account token has expired and could not be renewed (${result}). Use "/credentials login" in ` +
+            `The Rust+ account token has expired and could not be renewed (${result}). Use "/credentials add" in ` +
             'Discord to sign in with Steam again.', 'error');
 
         this.scheduleAuthRetry('The Rust+ account token is not usable.');

@@ -18,12 +18,7 @@
 
 */
 
-const Discord = require('discord.js');
-const QrCode = require('qrcode');
-
 const Constants = require('../util/constants.js');
-const CredentialRevocation = require('../util/credentialRevocation.js');
-const DiscordButtons = require('../discordTools/discordButtons.js');
 const DiscordEmbeds = require('../discordTools/discordEmbeds.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
 const InstanceUtils = require('../util/instanceUtils.js');
@@ -34,99 +29,18 @@ const RustPlusLogin = require('../util/rustplusLogin.js');
 const RustPlusSync = require('../util/rustplusSync.js');
 const RustPlusTransport = require('../util/rustplusTransport.js');
 
-const FLOW_TIMEOUT_MS = 5 * 60 * 1000;
-
-/* flow -> { promise, interaction, cancelled }: the one completion of a login flow (see complete()). */
-const completions = new WeakMap();
-
-/* interaction -> { color, description } of the last reply, so a second button press can show the same outcome. */
-const lastReplies = new WeakMap();
-
-/* Stops the Steam session of an abandoned flow, so it neither keeps polling Steam nor finishes a login later. */
-function cancelFlow(flow) {
-    if (!flow || typeof flow.cancel !== 'function') return;
-
-    try {
-        flow.cancel();
-    }
-    catch (e) {
-        /* Nothing left to stop. */
-    }
-}
-
-function getFlow(client, userId) {
-    if (client.steamLoginFlows === undefined) client.steamLoginFlows = {};
-
-    const flow = client.steamLoginFlows[`${userId}`];
-    if (!flow) return null;
-
-    if (Date.now() - flow.createdAt > FLOW_TIMEOUT_MS) {
-        delete client.steamLoginFlows[`${userId}`];
-        cancelFlow(flow.flow);
-        return null;
-    }
-
-    return flow;
-}
-
-function storeFlow(client, userId, flow) {
-    if (client.steamLoginFlows === undefined) client.steamLoginFlows = {};
-
-    /* A new login replaces the one that was still open. */
-    const previous = client.steamLoginFlows[`${userId}`];
-    if (previous && previous.flow !== flow) cancelFlow(previous.flow);
-
-    client.steamLoginFlows[`${userId}`] = { flow: flow, createdAt: Date.now() };
-
-    const timer = setTimeout(() => deleteFlow(client, userId, flow), FLOW_TIMEOUT_MS + 1000);
-
-    if (typeof timer.unref === 'function') timer.unref();
-}
-
-/* Removes (and cancels) this flow. A newer flow of the same user is left alone. */
-function deleteFlow(client, userId, flow) {
-    const entry = client.steamLoginFlows ? client.steamLoginFlows[`${userId}`] : undefined;
-    if (entry && entry.flow === flow) delete client.steamLoginFlows[`${userId}`];
-
-    cancelFlow(flow);
-    return true;
-}
-
-/* A new login of the user: the open flow (whatever it is) is cancelled and removed. */
-function replaceFlow(client, userId) {
-    const entry = client.steamLoginFlows ? client.steamLoginFlows[`${userId}`] : undefined;
-    if (entry) deleteFlow(client, userId, entry.flow);
-}
-
 function getErrorMessage(e) {
     const message = (e && e.message) ? e.message : `${e}`;
     return message.replace(/`/g, '\'').slice(0, 200);
 }
 
-async function reply(client, interaction, color, description, components = [], files = []) {
-    const content = {
+async function reply(client, interaction, color, description) {
+    return await client.interactionEditReply(interaction, {
         embeds: [DiscordEmbeds.getEmbed({
             color: color === 0 ? Constants.COLOR_ACTIVE : Constants.COLOR_INACTIVE,
             description: description
-        })],
-        components: components,
-        files: files
-    };
-
-    if (interaction && typeof interaction === 'object') lastReplies.set(interaction, { color, description });
-
-    return await client.interactionEditReply(interaction, content);
-}
-
-/*
-    The ways to log in, offered before a password is asked for. The QR code and the token keep the Steam credentials
-    out of Discord, the password modal stays as the fallback for accounts without the Steam app and without a browser.
-*/
-function getLoginChooser(client, guildId) {
-    return {
-        embeds: [DiscordEmbeds.getCredentialsLoginChoiceEmbed(guildId)],
-        components: [DiscordButtons.getCredentialsLoginChoiceButtons(guildId)]
-    };
+        })]
+    });
 }
 
 /* The running server of the guild has to reconnect to pick up the new token. */
@@ -158,7 +72,7 @@ function restartActiveServer(client, guildId) {
 */
 /*
     The Discord user that registered the steam account in this guild, or null. A second member who also has the
-    account's token or password must not take it over: the owner (or an admin) removes it first.
+    account's token must not take it over: the owner (or an admin) removes it first.
 */
 function getOtherOwner(guildId, steamId, discordUserId) {
     const credentials = InstanceUtils.readCredentialsFile(guildId);
@@ -167,7 +81,7 @@ function getOtherOwner(guildId, steamId, discordUserId) {
     return (owner !== null && owner !== `${discordUserId}`) ? owner : null;
 }
 
-function registerCredentials(guildId, steamId, discordUserId) {
+function registerCredentials(guildId, steamId, discordUserId, host) {
     const credentials = InstanceUtils.readCredentialsFile(guildId);
 
     credentials[`${steamId}`] = {
@@ -178,135 +92,18 @@ function registerCredentials(guildId, steamId, discordUserId) {
 
     /* The first login of a guild also chooses the hoster, a stale hoster is replaced. */
     const hoster = credentials.hoster;
-    if (!hoster || !Object.prototype.hasOwnProperty.call(credentials, `${hoster}`)) {
+    if (host || !hoster || !Object.prototype.hasOwnProperty.call(credentials, `${hoster}`)) {
         credentials.hoster = `${steamId}`;
     }
 
     InstanceUtils.writeCredentialsFile(guildId, credentials);
 }
 
-/* Step 1 of the login: Steam credentials, then either the code prompt or the finish. */
-async function start(client, interaction, accountName, password) {
-    const guildId = interaction.guildId;
-
-    replaceFlow(client, interaction.user.id);
-
-    let flow = null;
-    let guard = null;
-
-    try {
-        client.log(client.intlGet(null, 'infoCap'), 'Rust+ login: starting the Steam login.');
-
-        flow = new RustPlusLogin.SteamLogin({
-            accountName: accountName,
-            password: password,
-            timeoutMs: FLOW_TIMEOUT_MS,
-            log: (text) => client.log(client.intlGet(null, 'infoCap'), text, 'debug')
-        });
-
-        storeFlow(client, interaction.user.id, flow);
-
-        guard = await flow.start();
-
-        client.log(client.intlGet(null, 'infoCap'),
-            guard === null ?
-                'Rust+ login: Steam accepted the credentials, waiting for Steam to finish the login.' :
-                `Rust+ login: Steam wants ${[].concat(guard.types).join(', ')}.`);
-    }
-    catch (e) {
-        deleteFlow(client, interaction.user.id, flow);
-        return await reply(client, interaction, 1, client.intlGet(guildId, 'credentialsLoginFailed', {
-            error: getErrorMessage(e)
-        }));
-    }
-
-    try {
-        /* Without a guard Steam finishes on its own, tell the user that the bot is waiting for it. */
-        if (guard === null) {
-            await reply(client, interaction, 0, client.intlGet(guildId, 'credentialsLoginWaiting'));
-
-            return await complete(client, interaction, flow);
-        }
-
-        const types = Array.isArray(guard.types) ? guard.types : [];
-        const wantsConfirmation = types.includes('deviceConfirmation') || types.includes('emailConfirmation');
-        const wantsCode = types.includes('deviceCode') || types.includes('emailCode');
-
-        let description = null;
-        const components = [];
-
-        if (wantsConfirmation) {
-            /* Steam asks whether this device may be authorized - no code, only the confirmation in the app. */
-            description = types.includes('deviceConfirmation') ?
-                client.intlGet(guildId, 'credentialsLoginConfirmGuard') :
-                client.intlGet(guildId, 'credentialsLoginEmailConfirmGuard');
-            components.push(DiscordButtons.getCredentialsLoginDoneButton(guildId));
-
-            /* Steam may accept a code as well, keep it reachable for accounts without the app. */
-            if (wantsCode) components.push(DiscordButtons.getCredentialsLoginCodeButton(guildId));
-        }
-        else {
-            description = types.includes('emailCode') ?
-                client.intlGet(guildId, 'credentialsLoginEmailGuard', {
-                    domain: guard.detail === null ? 'e-mail' : guard.detail
-                }) :
-                client.intlGet(guildId, 'credentialsLoginDeviceGuard');
-            components.push(DiscordButtons.getCredentialsLoginCodeButton(guildId));
-        }
-
-        return await reply(client, interaction, 0, description, components);
-    }
-    catch (e) {
-        deleteFlow(client, interaction.user.id, flow);
-        return await reply(client, interaction, 1, client.intlGet(guildId, 'credentialsLoginFailed', {
-            error: getErrorMessage(e)
-        }));
-    }
-}
-
-/* Step 2a: the Steam Guard code from the e-mail or the authenticator. */
-async function submitCode(client, interaction, code) {
-    const guildId = interaction.guildId;
-    const entry = getFlow(client, interaction.user.id);
-
-    if (entry === null) {
-        return await reply(client, interaction, 1, client.intlGet(guildId, 'credentialsLoginExpired'));
-    }
-
-    try {
-        await entry.flow.submitCode(code);
-    }
-    catch (e) {
-        deleteFlow(client, interaction.user.id, entry.flow);
-        return await reply(client, interaction, 1, client.intlGet(guildId, 'credentialsLoginFailed', {
-            error: getErrorMessage(e)
-        }));
-    }
-
-    return await complete(client, interaction, entry.flow);
-}
-
-/* Step 2b: the confirmation in the Steam mobile app was accepted. */
-async function confirm(client, interaction) {
-    const entry = getFlow(client, interaction.user.id);
-
-    if (entry === null) {
-        return await reply(client, interaction, 1,
-            client.intlGet(interaction.guildId, 'credentialsLoginExpired'));
-    }
-
-    /* Check with Steam immediately instead of waiting for the next poll of the app confirmation. */
-    entry.flow.forcePoll();
-
-    /* The QR login (or an earlier press) already waits for Steam: this press only waits for that same completion. */
-    return await complete(client, interaction, entry.flow);
-}
-
 /*
-    Step 3 of every login: the account token is stored, the Discord user becomes its owner, the servers and paired
+    Step 2 of the login: the account token is stored, the Discord user becomes its owner, the servers and paired
     devices of the account are adopted, their messages are posted and the active server reconnects.
 */
-async function finish(client, interaction, { steamId, token, servers, refreshToken = null, flow = null }) {
+async function finish(client, interaction, { steamId, token, servers, host }) {
     const guildId = interaction.guildId;
 
     try {
@@ -317,17 +114,8 @@ async function finish(client, interaction, { steamId, token, servers, refreshTok
             }));
         }
 
-        /*
-            The login file is shared by every guild. A pasted token brings no refresh token of its own: when another
-            Discord user registered the account (in any guild), their stored refresh token is not carried over to
-            this login.
-        */
-        const foreign = refreshToken === null && CredentialRevocation.getOwners(steamId)
-            .some((owner) => owner !== `${interaction.member.user.id}`);
-
-        /* The refresh token allows renewing the account token later without a Steam Guard prompt. */
-        const stored = RustPlusLogin.storeAuth(steamId, token, servers, refreshToken,
-            { keepRefreshToken: !foreign });
+        /* Only the Rust+ token is kept: a Steam refresh token of an older QR or password login is dropped. */
+        RustPlusLogin.storeAuth(steamId, token, servers, null, { keepRefreshToken: false });
 
         /* A fresh login ends the backoff of a token that kept being rejected. */
         TokenRecovery.markHealthy(steamId);
@@ -336,7 +124,7 @@ async function finish(client, interaction, { steamId, token, servers, refreshTok
         TokenRecovery.notifyTokenChanged(steamId);
 
         /* The login registers the Discord user as the owner of the steam account, /credentials show lists it. */
-        registerCredentials(guildId, steamId, interaction.member.user.id);
+        registerCredentials(guildId, steamId, interaction.member.user.id, host);
 
         /* Servers and paired devices of the account. */
         const instance = client.getInstance(guildId);
@@ -405,8 +193,8 @@ async function finish(client, interaction, { steamId, token, servers, refreshTok
 
         const expires = RustPlusTransport.getAuthTokenExpiry(token);
 
-        /* A login without a refresh token cannot renew itself, the expiry handler reminds the user by DM. */
-        const hint = stored.steamRefreshToken ? '' : `\n\n${client.intlGet(guildId, 'credentialsLoginTokenHint')}`;
+        /* The token cannot renew itself, the expiry handler reminds the user by DM. */
+        const hint = `\n\n${client.intlGet(guildId, 'credentialsLoginTokenHint')}`;
 
         return await reply(client, interaction, 0, client.intlGet(guildId, 'credentialsLoginSuccess', {
             steamId: `${steamId}`,
@@ -421,60 +209,18 @@ async function finish(client, interaction, { steamId, token, servers, refreshTok
             error: getErrorMessage(e)
         }));
     }
-    finally {
-        /* Only the flow of this login ends here; a token login leaves an open Steam login of the user alone. */
-        if (flow !== null) deleteFlow(client, interaction.user.id, flow);
-    }
 }
 
 /*
-    Step 1 of the QR login: Steam returns a challenge that the user confirms in the Steam app. The image is built here,
-    the URL never leaves the bot - it is a one time approval of a login.
-*/
-async function startQr(client, interaction) {
-    const guildId = interaction.guildId;
-
-    replaceFlow(client, interaction.user.id);
-
-    let flow = null;
-    let qr = null;
-
-    try {
-        client.log(client.intlGet(null, 'infoCap'), 'Rust+ login: asking Steam for a QR challenge.');
-
-        flow = new RustPlusLogin.SteamLogin({
-            timeoutMs: FLOW_TIMEOUT_MS,
-            log: (text) => client.log(client.intlGet(null, 'infoCap'), text, 'debug')
-        });
-
-        storeFlow(client, interaction.user.id, flow);
-
-        const url = await flow.startQr();
-        qr = await QrCode.toBuffer(url, { type: 'png', width: 320, margin: 1 });
-    }
-    catch (e) {
-        deleteFlow(client, interaction.user.id, flow);
-        return await reply(client, interaction, 1, client.intlGet(guildId, 'credentialsLoginQrFailed', {
-            error: getErrorMessage(e)
-        }));
-    }
-
-    await reply(client, interaction, 0, client.intlGet(guildId, 'credentialsLoginQrIntro'), [
-        DiscordButtons.getCredentialsLoginDoneButton(guildId),
-        DiscordButtons.getCredentialsLoginPasswordButton(guildId)
-    ], [new Discord.AttachmentBuilder(qr, { name: 'steam-qr.png' })]);
-
-    return await complete(client, interaction, flow, { qr: true });
-}
-
-/*
-    Step 1 of the token login: the account token is copied out of the own browser (app.playrust.com), so neither the
+    Step 1 of the login: the account token comes from the credential extension (/credentials add), so neither the
     password nor a Steam Guard code goes through Discord. The token carries the steam id and its expiry.
 */
-async function token(client, interaction, rawToken) {
+async function token(client, interaction, rawToken, host = false) {
     const guildId = interaction.guildId;
+    /* Copied out of a callback URL the base64 padding and signs can still be URL encoded. */
     const accountToken = `${rawToken === undefined || rawToken === null ? '' : rawToken}`
-        .trim().replace(/^`+/, '').replace(/`+$/, '');
+        .trim().replace(/^`+/, '').replace(/`+$/, '')
+        .replace(/%(2B|2F|3D)/gi, (encoded) => decodeURIComponent(encoded));
 
     const steamId = RustPlusAuth.getTokenSteamId(accountToken);
     if (steamId === null) {
@@ -501,88 +247,12 @@ async function token(client, interaction, rawToken) {
         steamId: steamId,
         token: accountToken,
         servers: data.servers,
-        refreshToken: null
+        host: host
     });
 }
 
-/*
-    Step 2 of the password and the QR login: Steam finished, the Rust+ account of the login is read.
-
-    Runs once per flow: the QR login waits here on its own and the "Done" button (or a second press) comes on top. A
-    second run would mint a second Rust+ token and post the server messages twice, so a later caller waits for the
-    running completion and gets its outcome as reply.
-*/
-async function complete(client, interaction, flow, options = {}) {
-    const running = completions.get(flow);
-    if (running) {
-        await running.promise;
-        if (running.interaction === interaction) return;
-
-        const guildId = interaction.guildId;
-        const last = running.cancelled ? null : lastReplies.get(running.interaction);
-
-        return await (last ?
-            reply(client, interaction, last.color, last.description) :
-            reply(client, interaction, 1, client.intlGet(guildId, 'credentialsLoginExpired')));
-    }
-
-    const record = { promise: null, interaction: interaction, cancelled: false };
-    completions.set(flow, record);
-
-    record.promise = runComplete(client, interaction, flow, options, record);
-    return await record.promise;
-}
-
-async function runComplete(client, interaction, flow, options, record) {
-    const guildId = interaction.guildId;
-
-    try {
-        const cookies = await flow.wait();
-
-        client.log(client.intlGet(null, 'infoCap'), 'Rust+ login: Steam finished, reading the Rust+ account.');
-
-        const auth = await RustPlusLogin.loginToRustPlus(cookies,
-            (text) => client.log(client.intlGet(null, 'infoCap'), text, 'debug'));
-        const data = await RustPlusLogin.fetchSyncData(auth.token);
-
-        return await finish(client, interaction, {
-            steamId: auth.steamId,
-            token: auth.token,
-            servers: data.servers,
-            refreshToken: flow.getRefreshToken(),
-            flow: flow
-        });
-    }
-    catch (e) {
-        /*
-            The flow was replaced by a new login (or expired): its message may already show the new login, an error
-            reply would overwrite it.
-        */
-        if (flow.cancelled === true) {
-            record.cancelled = true;
-            return;
-        }
-
-        const expired = options.qr === true && /timed out/i.test(getErrorMessage(e));
-
-        return await reply(client, interaction, 1, expired ?
-            client.intlGet(guildId, 'credentialsLoginQrExpired') :
-            client.intlGet(guildId, 'credentialsLoginFailed', { error: getErrorMessage(e) }));
-    }
-    finally {
-        deleteFlow(client, interaction.user.id, flow);
-    }
-}
-
 module.exports = {
-    start: start,
-    startQr: startQr,
     token: token,
-    submitCode: submitCode,
-    confirm: confirm,
-    complete: complete,
     finish: finish,
     getOtherOwner: getOtherOwner,
-    getFlow: getFlow,
-    getLoginChooser: getLoginChooser,
 };

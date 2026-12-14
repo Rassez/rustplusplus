@@ -77,7 +77,6 @@ class DiscordBot extends Discord.Client {
         this.rustplusMaps = new Object();
         /* Consecutive failed connection attempts per guild, decides about the websocket transport. */
         this.rustplusConnectFailures = new Object();
-        this.steamLoginFlows = new Object();
 
         this.uptimeBot = null;
 
@@ -399,7 +398,7 @@ class DiscordBot extends Discord.Client {
         if (!serverIp || !appPort) {
             this.log(this.intlGet(null, 'warningCap'),
                 `The server of ${guildId} has no address (${serverIp}:${appPort}), it cannot be connected. ` +
-                'Use "/credentials login" in Discord so the Rust+ account provides its servers.', 'warn');
+                'Use "/credentials add" in Discord so the Rust+ account provides its servers.', 'warn');
         }
 
         const directFailures = this.rustplusConnectFailures[guildId] || 0;

@@ -24,7 +24,6 @@ const AlarmTexts = require('../util/alarmTexts.js');
 const Battlemetrics = require('../structures/Battlemetrics');
 const Config = require('../../config');
 const Constants = require('../util/constants.js');
-const CredentialsLoginHandler = require('./credentialsLoginHandler.js');
 const CustomIds = require('../util/customIds.js');
 const DiscordEmbeds = require('../discordTools/discordEmbeds.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
@@ -111,28 +110,6 @@ module.exports = async (client, interaction) => {
         }));
         /* Acknowledged, or Discord shows the user "This interaction failed" after 3 s. */
         await client.interactionDeferUpdate(interaction);
-        return;
-    }
-
-    if (interaction.customId === 'CredentialsLogin') {
-        await interaction.deferReply({ flags: Discord.MessageFlags.Ephemeral });
-        await CredentialsLoginHandler.start(client, interaction,
-            interaction.fields.getTextInputValue('SteamAccountName'),
-            interaction.fields.getTextInputValue('SteamPassword'));
-        return;
-    }
-
-    if (interaction.customId === 'CredentialsLoginToken') {
-        await interaction.deferReply({ flags: Discord.MessageFlags.Ephemeral });
-        await CredentialsLoginHandler.token(client, interaction,
-            interaction.fields.getTextInputValue('SteamAuthToken'));
-        return;
-    }
-
-    if (interaction.customId === 'CredentialsLoginCode') {
-        await interaction.deferReply({ flags: Discord.MessageFlags.Ephemeral });
-        await CredentialsLoginHandler.submitCode(client, interaction,
-            interaction.fields.getTextInputValue('SteamGuardCode'));
         return;
     }
 

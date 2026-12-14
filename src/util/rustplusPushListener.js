@@ -23,7 +23,7 @@
     the account gets them - see util/rustplusPushNotifications.js).
 
     - start() registers every login (util/rustplusPush.js) and connects to FCM,
-    - a new account token (renewal, /credentials login) registers the account with Facepunch again,
+    - a new account token (renewal, /credentials add) registers the account with Facepunch again,
     - an hourly check renews registrations that expire and retries accounts whose registration failed,
     - everything is optional: a failure is logged and the bot keeps running on the notification history.
 */

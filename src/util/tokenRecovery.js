@@ -229,13 +229,13 @@ async function notifyOwner(client, guildId, steamId) {
         if (!user) {
             client.log(client.intlGet(null, 'warningCap'),
                 `The Rust+ token of ${steamId} is rejected and the owner of the credentials is unknown, ` +
-                'use "/credentials login" in Discord.', 'warn');
+                'use "/credentials add" in Discord.', 'warn');
             return false;
         }
 
         await client.messageSend(user, {
             content: `The Rust+ token of ${steamId} keeps being rejected by Facepunch and renewing it does not help. ` +
-                'Please run "/credentials login" in Discord so the bot can connect again.'
+                'Please run "/credentials add" in Discord so the bot can connect again.'
         });
 
         client.log(client.intlGet(null, 'infoCap'),
@@ -401,7 +401,7 @@ async function renew(client, steamId, reason, options = {}) {
 
             client.log(client.intlGet(null, 'warningCap'),
                 `The Rust+ account token of ${steamId} could not be renewed (${e && e.message ? e.message : e}). ` +
-                'Use "/credentials login" in Discord.', 'warn');
+                'Use "/credentials add" in Discord.', 'warn');
 
             if (!options.proactive && state.renewals >= MAX_RENEWALS) {
                 state.backoffUntilMs = Date.now() + BACKOFF_MS;

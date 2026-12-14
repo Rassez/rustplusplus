@@ -141,7 +141,7 @@ Test.describe('TokenRecovery backoff', () => {
         Assert.strictEqual(renewals, 3);
         Assert.strictEqual(TokenRecovery.isBackedOff('1'), true);
         Assert.strictEqual(client.messages.length, 1, 'the owner is asked for a new login');
-        Assert.ok(client.messages[0].content.content.includes('/credentials login'));
+        Assert.ok(client.messages[0].content.content.includes('/credentials add'));
 
         /* While the backoff lasts, the account is left alone. */
         Assert.strictEqual(await TokenRecovery.reportRejected(client, 'guild', '1', 'rejected'), 'skipped');

@@ -19,7 +19,6 @@
 */
 
 const Builder = require('@discordjs/builders');
-const Discord = require('discord.js');
 
 const CredentialRevocation = require('../util/credentialRevocation.js');
 const CredentialsLoginHandler = require('../handlers/credentialsLoginHandler.js');
@@ -35,8 +34,41 @@ module.exports = {
             .setName('credentials')
             .setDescription(client.intlGet(guildId, 'commandsCredentialsDesc'))
             .addSubcommand(subcommand => subcommand
-                .setName('login')
-                .setDescription(client.intlGet(guildId, 'commandsCredentialsLoginDesc')))
+                .setName('add')
+                .setDescription(client.intlGet(guildId, 'commandsCredentialsAddDesc'))
+                /*
+                    The options of the command that the credential extension copies, so it can be pasted as it is. The
+                    bot only needs the auth token: it carries the steam id and the expiry, and the bot registers its
+                    own push device.
+                */
+                .addStringOption(option => option
+                    .setName('gcm_android_id')
+                    .setDescription('GCM Android ID (not used).')
+                    .setRequired(true))
+                .addStringOption(option => option
+                    .setName('gcm_security_token')
+                    .setDescription('GCM Security Token (not used).')
+                    .setRequired(true))
+                .addStringOption(option => option
+                    .setName('steam_id')
+                    .setDescription('Steam ID (read from the auth token).')
+                    .setRequired(true))
+                .addStringOption(option => option
+                    .setName('issued_date')
+                    .setDescription('Issued date of the credentials (not used).')
+                    .setRequired(true))
+                .addStringOption(option => option
+                    .setName('expire_date')
+                    .setDescription('Expire date of the credentials (read from the auth token).')
+                    .setRequired(true))
+                .addBooleanOption(option => option
+                    .setName('host')
+                    .setDescription('Host the bot')
+                    .setRequired(false))
+                .addStringOption(option => option
+                    .setName('rustplus_auth_token')
+                    .setDescription('Rust+ auth token (needed to connect).')
+                    .setRequired(false)))
             .addSubcommand(subcommand => subcommand
                 .setName('remove')
                 .setDescription(client.intlGet(guildId, 'commandsCredentialsRemoveDesc'))
@@ -62,20 +94,18 @@ module.exports = {
 
         if (!await client.validatePermissions(interaction)) return;
 
-        /*
-            The login offers three ways: the QR code of the Steam app, a pasted account token and the password form. The
-            first two keep the Steam credentials out of Discord, so they are offered first.
-        */
-        if (interaction.options.getSubcommand() === 'login') {
-            return await interaction.reply(Object.assign(
-                { flags: Discord.MessageFlags.Ephemeral },
-                CredentialsLoginHandler.getLoginChooser(client, interaction.guildId)));
-        }
-
         await interaction.deferReply({ ephemeral: true });
 
         /* Awaited: a throw must reach the command error handler, not become an unhandled rejection. */
         switch (interaction.options.getSubcommand()) {
+            case 'add': {
+                const host = interaction.options.getBoolean('host') === true;
+                if (host && !await client.requireAdminPrivileges(interaction)) return;
+
+                await CredentialsLoginHandler.token(client, interaction,
+                    interaction.options.getString('rustplus_auth_token'), host);
+            } break;
+
             case 'remove': {
                 await removeCredentials(client, interaction, verifyId);
             } break;

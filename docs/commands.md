@@ -152,7 +152,10 @@ Subcommand | Options | Description | Required
 
 Subcommand | Options | Description | Required
 ---------- | ------- | ----------- | --------
-`login` | &nbsp; | Log in and fetch the Rust+ token and the server ids: QR code of the Steam app, pasted account token or the password form, see [Credentials](credentials.md). | &nbsp;
+`add` | &nbsp; | Add Credentials: paste the command that the credential extension copied, see [Credentials](credentials.md). | &nbsp;
+&nbsp; | `gcm_android_id`, `gcm_security_token`, `steam_id`, `issued_date`, `expire_date` | Part of the copied command, not used by the bot. | `True`
+&nbsp; | `host` | Make the account the hoster. Needs admin rights (`RPP_NEED_ADMIN_PRIVILEGES`). | `False`
+&nbsp; | `rustplus_auth_token` | The Rust+ auth token, the login needs it. | `False`
 `remove` | &nbsp; | Remove Credentials. Without `steam_id` your own credential is removed; removing the credential of another user needs admin rights (`RPP_NEED_ADMIN_PRIVILEGES`). | &nbsp;
 &nbsp; | `steam_id` | Steam ID. | `False`
 `show` | &nbsp; | Show all registered Credentials. | &nbsp;
