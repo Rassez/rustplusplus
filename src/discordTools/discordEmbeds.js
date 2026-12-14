@@ -866,6 +866,37 @@ module.exports = {
         });
     },
 
+    getDeathSoundSettingEmbed: function (guildId) {
+        const settings = Client.client.getInstance(guildId).generalSettings;
+        const rustplus = Client.client.rustplusInstances[guildId];
+        const players = rustplus && rustplus.team ? rustplus.team.players : [];
+        const steamIds = Array.isArray(settings.deathSoundSteamIds) ? settings.deathSoundSteamIds : [];
+        const url = settings.deathSoundUrl || '';
+
+        const whitelist = steamIds.map((id) => {
+            const player = players.find((player) => player.steamId === id);
+            return player ? `${player.name} (${id})` : id;
+        }).join('\n');
+
+        return module.exports.getEmbed({
+            color: Constants.COLOR_SETTINGS,
+            title: Client.client.intlGet(guildId, 'deathSoundSetting'),
+            description: Client.client.intlGet(guildId, 'deathSoundSettingDesc'),
+            thumbnail: 'attachment://settings_logo.png',
+            fields: [
+                {
+                    name: Client.client.intlGet(guildId, 'deathSoundUrl'),
+                    value: url !== '' ? url.slice(0, 1024) : '-'
+                },
+                {
+                    name: Client.client.intlGet(guildId, 'deathSoundWhitelist'),
+                    value: whitelist !== '' ? whitelist.slice(0, 1024) :
+                        Client.client.intlGet(guildId, 'deathSoundWholeTeam')
+                }
+            ]
+        });
+    },
+
     getBotLogoSettingEmbed: function (guildId) {
         const logo = Client.client.getInstance(guildId).generalSettings.botLogo || '';
         return module.exports.getEmbed({

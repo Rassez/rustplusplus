@@ -61,6 +61,49 @@ module.exports = {
         return modal;
     },
 
+    getDeathSoundEditModal(guildId) {
+        const settings = Client.client.getInstance(guildId).generalSettings;
+        const steamIdList = Array.isArray(settings.deathSoundSteamIds) ? settings.deathSoundSteamIds : [];
+
+        const modal = module.exports.getModal({
+            customId: 'DeathSoundEdit',
+            title: Client.client.intlGet(guildId, 'editing')
+        });
+
+        const url = new Discord.TextInputBuilder()
+            .setCustomId('DeathSoundUrl')
+            .setStyle(Discord.TextInputStyle.Short)
+            .setRequired(false)
+            .setMaxLength(1000);
+        if (settings.deathSoundUrl) url.setValue(settings.deathSoundUrl);
+
+        const steamIds = new Discord.TextInputBuilder()
+            .setCustomId('DeathSoundSteamIds')
+            .setStyle(Discord.TextInputStyle.Paragraph)
+            .setRequired(false)
+            .setMaxLength(1000);
+        if (steamIdList.length > 0) steamIds.setValue(steamIdList.join('\n'));
+
+        modal.addLabelComponents(
+            new Discord.LabelBuilder()
+                .setLabel(Client.client.intlGet(guildId, 'deathSoundFile'))
+                .setDescription(Client.client.intlGet(guildId, 'deathSoundFileDesc'))
+                .setFileUploadComponent(new Discord.FileUploadBuilder()
+                    .setCustomId('DeathSoundFile')
+                    .setRequired(false)
+                    .setMaxValues(1)),
+            new Discord.LabelBuilder()
+                .setLabel(Client.client.intlGet(guildId, 'deathSoundUrl'))
+                .setDescription(Client.client.intlGet(guildId, 'deathSoundUrlDesc'))
+                .setTextInputComponent(url),
+            new Discord.LabelBuilder()
+                .setLabel(Client.client.intlGet(guildId, 'deathSoundWhitelistInput'))
+                .setTextInputComponent(steamIds)
+        );
+
+        return modal;
+    },
+
     getBotLogoEditModal(guildId) {
         const instance = Client.client.getInstance(guildId);
 

@@ -30,6 +30,7 @@ const DiscordEmbeds = require('../discordTools/discordEmbeds.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
 const DiscordModals = require('../discordTools/discordModals.js');
 const DiscordTools = require('../discordTools/discordTools.js');
+const DiscordVoice = require('../discordTools/discordVoice.js');
 const Keywords = require('../util/keywords.js');
 const Scrape = require('../util/scrape.js');
 const SmartSwitchGroupHandler = require('./smartSwitchGroupHandler.js');
@@ -135,6 +136,54 @@ module.exports = async (client, interaction) => {
         return;
     }
 
+    if (interaction.customId === 'DeathSoundEdit') {
+        if (!await client.requireAdminPrivileges(interaction)) return;
+
+        /* Downloading the sound can take longer than the 3 s Discord waits. */
+        await client.interactionDeferUpdate(interaction);
+
+        const files = interaction.fields.getUploadedFiles('DeathSoundFile');
+        const file = files ? files.first() : null;
+        let url = interaction.fields.getTextInputValue('DeathSoundUrl').trim();
+        const steamIds = interaction.fields.getTextInputValue('DeathSoundSteamIds').split(/[\s,;]+/).filter(Boolean);
+
+        let error = null;
+        const invalid = steamIds.filter((id) => !/^\d{17}$/.test(id));
+        if (invalid.length > 0) {
+            error = `Not valid SteamIDs (17 digits): ${invalid.join(', ')}`;
+        }
+        else if (file) {
+            /* An uploaded file wins over the link field; its link expires, so the file name is shown instead. */
+            error = await DiscordVoice.saveDeathSound(guildId, file.url);
+            url = file.name;
+        }
+        else if (url !== (instance.generalSettings.deathSoundUrl || '')) {
+            error = await DiscordVoice.saveDeathSound(guildId, url);
+        }
+
+        if (error) {
+            await interaction.followUp({
+                embeds: DiscordEmbeds.getActionInfoEmbed(1, error).embeds,
+                flags: Discord.MessageFlags.Ephemeral
+            }).catch(() => undefined);
+            client.log(client.intlGet(null, 'warningCap'), error, 'warn');
+            return;
+        }
+
+        instance.generalSettings.deathSoundUrl = url;
+        instance.generalSettings.deathSoundSteamIds = [...new Set(steamIds)];
+        client.setInstance(guildId, instance);
+
+        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
+            id: `${verifyId}`,
+            value: `${url} | ${steamIds.join(',')}`
+        }));
+
+        await interaction.message.edit({ embeds: [DiscordEmbeds.getDeathSoundSettingEmbed(guildId)] })
+            .catch(() => undefined);
+        return;
+    }
+
     if (interaction.customId === 'BotLogoEdit') {
         if (!await client.requireAdminPrivileges(interaction)) return;
 
@@ -145,7 +194,7 @@ module.exports = async (client, interaction) => {
             const error = await DiscordTools.setBotLogo(interaction.guild, logo);
             if (error) {
                 await interaction.followUp({
-                    embeds: [DiscordEmbeds.getActionInfoEmbed(1, error).embeds[0]],
+                    embeds: DiscordEmbeds.getActionInfoEmbed(1, error).embeds,
                     flags: Discord.MessageFlags.Ephemeral
                 }).catch(() => undefined);
                 client.log(client.intlGet(null, 'warningCap'), error, 'warn');

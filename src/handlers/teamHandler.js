@@ -20,6 +20,7 @@
 
 const Constants = require('../util/constants.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
+const DiscordVoice = require('../discordTools/discordVoice.js');
 const DeathLog = require('../util/deathLog.js');
 const RaidHandler = require('./raidHandler.js');
 const TeamStats = require('../util/teamStats.js');
@@ -96,6 +97,8 @@ module.exports = {
                         await DiscordMessages.sendActivityNotificationMessage(
                             guildId, serverId, Constants.COLOR_INACTIVE, str, player.steamId);
                         if (instance.generalSettings.deathNotify) rustplus.sendInGameMessage(str);
+                        /* Not awaited: playing the sound must not hold up the team update. */
+                        DiscordVoice.playDeathSound(guildId, player.steamId).catch(() => undefined);
                         rustplus.log(client.intlGet(null, 'infoCap'), str);
                         rustplus.updateDeaths(player.steamId, {
                             name: player.name,

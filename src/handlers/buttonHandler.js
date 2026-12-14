@@ -110,6 +110,23 @@ module.exports = async (client, interaction) => {
         await interaction.deferReply({ flags: Discord.MessageFlags.Ephemeral });
         await CredentialsLoginHandler.confirm(client, interaction);
     }
+    else if (interaction.customId === 'DeathSoundEnabled') {
+        instance.generalSettings.deathSoundEnabled = !instance.generalSettings.deathSoundEnabled;
+        client.setInstance(guildId, instance);
+
+        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'buttonValueChange', {
+            id: `${verifyId}`,
+            value: `${instance.generalSettings.deathSoundEnabled}`
+        }));
+
+        await client.interactionUpdate(interaction, {
+            components: [DiscordButtons.getDeathSoundButtons(guildId, instance.generalSettings.deathSoundEnabled)]
+        });
+    }
+    else if (interaction.customId === 'DeathSoundEdit') {
+        if (!await client.requireAdminPrivileges(interaction)) return;
+        await interaction.showModal(DiscordModals.getDeathSoundEditModal(guildId));
+    }
     else if (interaction.customId === 'BotLogoEdit') {
         if (!await client.requireAdminPrivileges(interaction)) return;
         await interaction.showModal(DiscordModals.getBotLogoEditModal(guildId));

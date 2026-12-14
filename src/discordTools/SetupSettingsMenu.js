@@ -55,6 +55,7 @@ module.exports = async (client, guild, forced = false) => {
         await ensureServerLogLevelSetting(client, guild, channel);
         await ensureCameraWatchSettings(client, guild, channel);
         await ensureBotLogoSetting(client, guild, channel);
+        await ensureDeathSoundSetting(client, guild, channel);
         await module.exports.refreshTrademarkMenu(client, guild.id);
     }
 
@@ -97,6 +98,30 @@ async function sendBotLogoMessage(client, guildId, channel) {
         files: [new Discord.AttachmentBuilder(
             Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
     });
+}
+
+async function sendDeathSoundMessage(client, guildId, channel) {
+    await client.messageSend(channel, {
+        embeds: [DiscordEmbeds.getDeathSoundSettingEmbed(guildId)],
+        components: [DiscordButtons.getDeathSoundButtons(guildId,
+            client.getInstance(guildId).generalSettings.deathSoundEnabled)],
+        files: [new Discord.AttachmentBuilder(
+            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
+    });
+}
+
+/* The death sound setting was added later, a settings channel created before gets it without a reset. */
+async function ensureDeathSoundSetting(client, guild, channel) {
+    try {
+        const messages = await channel.messages.fetch({ limit: 100 });
+        if (messages.some((message) => hasComponent(message, 'DeathSoundEdit'))) return;
+
+        await sendDeathSoundMessage(client, guild.id, channel);
+    }
+    catch (e) {
+        client.log(client.intlGet(null, 'errorCap'),
+            `Could not add the death sound setting: ${e}. Use /reset settings instead.`, 'warn');
+    }
 }
 
 /* The bot profile picture setting was added later, a settings channel created before gets it without a reset. */
@@ -173,6 +198,7 @@ async function setupGeneralSettings(client, guildId, channel) {
     });
 
     await sendBotLogoMessage(client, guildId, channel);
+    await sendDeathSoundMessage(client, guildId, channel);
 
     await client.messageSend(channel, {
         embeds: [DiscordEmbeds.getEmbed({
