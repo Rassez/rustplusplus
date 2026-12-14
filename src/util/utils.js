@@ -27,6 +27,13 @@ const getStaticFilesStorage = require('./storage/getStaticFilesStorage.js');
 let htmlReservedSymbols = null;
 
 module.exports = {
+    /* The prefix of the in-game messages of the bot, empty when the trademark is hidden. */
+    getTrademarkString: function (generalSettings) {
+        const trademark = generalSettings.trademark;
+        return trademark === 'NOT SHOWING' ? '' : `${trademark} | `;
+    },
+
+
     parseArgs: function (str) {
         return str.trim().split(/[ ]+/);
     },

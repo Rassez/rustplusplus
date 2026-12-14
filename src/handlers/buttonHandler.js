@@ -110,6 +110,10 @@ module.exports = async (client, interaction) => {
         await interaction.deferReply({ flags: Discord.MessageFlags.Ephemeral });
         await CredentialsLoginHandler.confirm(client, interaction);
     }
+    else if (interaction.customId === 'BotLogoEdit') {
+        if (!await client.requireAdminPrivileges(interaction)) return;
+        await interaction.showModal(DiscordModals.getBotLogoEditModal(guildId));
+    }
     else if (interaction.customId === 'AllowInGameCommands') {
         instance.generalSettings.inGameCommandsEnabled = !instance.generalSettings.inGameCommandsEnabled;
         client.setInstance(guildId, instance);

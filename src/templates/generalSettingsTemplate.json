@@ -5,6 +5,8 @@
     "muteInGameBotMessages": false,
     "inGameChatChannel": "team",
     "trademark": "rustplusplus",
+    "botName": "",
+    "botLogo": "",
     "inGameCommandsEnabled": true,
     "inGameCommandAccessMode": "blacklist",
     "smartAlarmNotifyInGame": true,

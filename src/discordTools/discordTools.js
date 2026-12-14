@@ -22,6 +22,8 @@ const Discord = require('discord.js');
 
 const Client = require('../structures/clientRegistry.js');
 
+const MAX_AVATAR_BYTES = 8 * 1024 * 1024;
+
 module.exports = {
     getGuild: function (guildId) {
         try {
@@ -190,6 +192,39 @@ module.exports = {
 
             return false;
         }
+    },
+
+    /*
+        Sets the server-specific profile picture of the bot in a guild, an empty url resets it to the default one.
+        Returns an error message, or null when it worked.
+    */
+    setBotLogo: async function (guild, logoUrl) {
+        let avatar = null;
+        if (logoUrl !== '') {
+            if (!/^https?:\/\//i.test(logoUrl)) return 'The logo must be an http(s) URL to an image.';
+            try {
+                const response = await fetch(logoUrl, { signal: AbortSignal.timeout(10000) });
+                const type = (response.headers.get('content-type') || '').split(';')[0].trim();
+                const size = parseInt(response.headers.get('content-length') || '0');
+                if (!response.ok || !type.startsWith('image/')) return 'The logo URL does not point to an image.';
+                if (size > MAX_AVATAR_BYTES) return 'The logo is larger than 8 MB.';
+                const buffer = Buffer.from(await response.arrayBuffer());
+                if (buffer.length > MAX_AVATAR_BYTES) return 'The logo is larger than 8 MB.';
+                avatar = `data:${type};base64,${buffer.toString('base64')}`;
+            }
+            catch (e) {
+                return `Could not download the logo: ${e && e.message ? e.message : e}`;
+            }
+        }
+
+        try {
+            /* Modify Current Member: the avatar of the bot in this guild only. */
+            await guild.client.rest.patch(Discord.Routes.guildMember(guild.id), { body: { avatar: avatar } });
+        }
+        catch (e) {
+            return `Could not set the logo: ${e && e.message ? e.message : e}`;
+        }
+        return null;
     },
 
     addCategory: async function (guildId, name, permissionOverwrites = null) {

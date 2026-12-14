@@ -29,6 +29,7 @@ const CustomIds = require('../util/customIds.js');
 const DiscordEmbeds = require('../discordTools/discordEmbeds.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
 const DiscordModals = require('../discordTools/discordModals.js');
+const DiscordTools = require('../discordTools/discordTools.js');
 const Keywords = require('../util/keywords.js');
 const Scrape = require('../util/scrape.js');
 const SmartSwitchGroupHandler = require('./smartSwitchGroupHandler.js');
@@ -36,6 +37,7 @@ const StorageAlerts = require('../util/storageAlerts.js');
 const SwitchGroupSchedule = require('../util/switchGroupSchedule.js');
 const Timer = require('../util/timer.js');
 const TrackerInputParser = require('../util/trackerInputParser.js');
+const Utils = require('../util/utils.js');
 
 /*
     A field that was added to a form later: a form opened before the deploy is submitted without it. null then, and
@@ -130,6 +132,70 @@ module.exports = async (client, interaction) => {
         await interaction.deferReply({ flags: Discord.MessageFlags.Ephemeral });
         await CredentialsLoginHandler.submitCode(client, interaction,
             interaction.fields.getTextInputValue('SteamGuardCode'));
+        return;
+    }
+
+    if (interaction.customId === 'BotLogoEdit') {
+        if (!await client.requireAdminPrivileges(interaction)) return;
+
+        const logo = interaction.fields.getTextInputValue('BotLogo').trim();
+
+        if (logo !== (instance.generalSettings.botLogo || '')) {
+            await interaction.deferUpdate().catch(() => undefined);
+            const error = await DiscordTools.setBotLogo(interaction.guild, logo);
+            if (error) {
+                await interaction.followUp({
+                    embeds: [DiscordEmbeds.getActionInfoEmbed(1, error).embeds[0]],
+                    flags: Discord.MessageFlags.Ephemeral
+                }).catch(() => undefined);
+                client.log(client.intlGet(null, 'warningCap'), error, 'warn');
+                return;
+            }
+
+            instance.generalSettings.botLogo = logo;
+            client.setInstance(guildId, instance);
+        }
+        else {
+            await client.interactionDeferUpdate(interaction);
+        }
+
+        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
+            id: `${verifyId}`,
+            value: `${logo}`
+        }));
+
+        await interaction.message.edit({ embeds: [DiscordEmbeds.getBotLogoSettingEmbed(guildId)] })
+            .catch(() => undefined);
+        return;
+    }
+
+    if (interaction.customId === 'TrademarkCustom') {
+        const text = interaction.fields.getTextInputValue('TrademarkText').trim();
+
+        /* Reserved values have a meaning of their own, the menu has options for them. */
+        if (text !== '' && !['NOT SHOWING', 'CUSTOM'].includes(text)) {
+            /* The custom name is also the nickname of the bot on Discord (set again on every start). */
+            instance.generalSettings.trademark = text;
+            instance.generalSettings.botName = text;
+            client.setInstance(guildId, instance);
+
+            await interaction.guild.members.me.setNickname(text).catch(() =>
+                client.log(client.intlGet(null, 'warningCap'), client.intlGet(null, 'ignoreSetNickname')));
+
+            const rustplus = client.rustplusInstances[guildId];
+            if (rustplus) {
+                rustplus.generalSettings.trademark = text;
+                rustplus.trademarkString = Utils.getTrademarkString(instance.generalSettings);
+            }
+
+            client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'modalValueChange', {
+                id: `${verifyId}`,
+                value: `${text}`
+            }));
+        }
+
+        await client.interactionDeferUpdate(interaction);
+        await require('../discordTools/SetupSettingsMenu.js').refreshTrademarkMenu(client, guildId);
         return;
     }
 

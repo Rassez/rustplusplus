@@ -117,7 +117,10 @@ module.exports = {
             if (!client.getInstance(guild.id)) continue;
 
             try {
-                await guild.members.me.setNickname(Config.discord.username);
+                const instance = client.getInstance(guild.id);
+                const botName = instance.generalSettings && instance.generalSettings.botName ?
+                    instance.generalSettings.botName : Config.discord.username;
+                await guild.members.me.setNickname(botName);
             }
             catch (e) {
                 client.log(client.intlGet(null, 'warningCap'), client.intlGet(null, 'ignoreSetNickname'));

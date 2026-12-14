@@ -54,6 +54,8 @@ module.exports = async (client, guild, forced = false) => {
         await ensureInformationDisplaySettings(client, guild, channel);
         await ensureServerLogLevelSetting(client, guild, channel);
         await ensureCameraWatchSettings(client, guild, channel);
+        await ensureBotLogoSetting(client, guild, channel);
+        await module.exports.refreshTrademarkMenu(client, guild.id);
     }
 
     await ensureAlarmAndTimeSettings(client, guild, channel);
@@ -62,6 +64,54 @@ module.exports = async (client, guild, forced = false) => {
     await removeDisabledInformationMessages(client, guild);
 
 };
+
+/* The trademark menu in the settings channel with the current options (an older one lacks "Custom...") and value. */
+module.exports.refreshTrademarkMenu = async function (client, guildId) {
+    const instance = client.getInstance(guildId);
+    const channel = DiscordTools.getTextChannelById(guildId, instance.channelId.settings);
+    if (!channel) return;
+
+    try {
+        const messages = await channel.messages.fetch({ limit: 100 });
+        const message = messages.find((message) => hasComponent(message, 'Trademark'));
+        if (message) {
+            await message.edit({
+                components: [DiscordSelectMenus.getTrademarkSelectMenu(guildId, instance.generalSettings.trademark)]
+            });
+        }
+    }
+    catch (e) {
+        client.log(client.intlGet(null, 'warningCap'), `Could not refresh the trademark setting: ${e}`, 'debug');
+    }
+};
+
+function hasComponent(message, customId) {
+    return message.components.some((row) => row.components &&
+        row.components.some((component) => component.customId === customId));
+}
+
+async function sendBotLogoMessage(client, guildId, channel) {
+    await client.messageSend(channel, {
+        embeds: [DiscordEmbeds.getBotLogoSettingEmbed(guildId)],
+        components: [DiscordButtons.getBotLogoEditButton(guildId)],
+        files: [new Discord.AttachmentBuilder(
+            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
+    });
+}
+
+/* The bot profile picture setting was added later, a settings channel created before gets it without a reset. */
+async function ensureBotLogoSetting(client, guild, channel) {
+    try {
+        const messages = await channel.messages.fetch({ limit: 100 });
+        if (messages.some((message) => hasComponent(message, 'BotLogoEdit'))) return;
+
+        await sendBotLogoMessage(client, guild.id, channel);
+    }
+    catch (e) {
+        client.log(client.intlGet(null, 'errorCap'),
+            `Could not add the bot profile picture setting: ${e}. Use /reset settings instead.`, 'warn');
+    }
+}
 
 async function setupGeneralSettings(client, guildId, channel) {
     const instance = client.getInstance(guildId);
@@ -121,6 +171,8 @@ async function setupGeneralSettings(client, guildId, channel) {
         files: [new Discord.AttachmentBuilder(
             Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
     });
+
+    await sendBotLogoMessage(client, guildId, channel);
 
     await client.messageSend(channel, {
         embeds: [DiscordEmbeds.getEmbed({
