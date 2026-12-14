@@ -20,20 +20,27 @@
 
 const Discord = require('discord.js');
 
+const Config = require('../../config');
 const DiscordTools = require('../discordTools/discordTools.js');
 
-/* Permission overwrites can legitimately fail (missing Manage Roles, deleted channel, rate limit).
-   That must not abort a reset, but it should not disappear silently either. */
-async function setPermissionOverwrites(client, target, permissions) {
-    try {
-        await target.permissionOverwrites.set(permissions);
-    }
-    catch (e) {
-        client.log(client.intlGet(null, 'warningCap'), e, 'warning');
-    }
-}
-
 module.exports = {
+    /*
+        Every permission change of an existing channel goes through here, so RPP_MANAGE_CHANNEL_PERMISSIONS can turn
+        them off. Overwrites can legitimately fail (missing Manage Roles, deleted channel, rate limit). That must not
+        abort a reset, but it should not disappear silently either.
+    */
+    setPermissionOverwrites: async function (client, target, permissions) {
+        if (!Config.discord.manageChannelPermissions) return;
+
+        try {
+            await target.permissionOverwrites.set(permissions);
+        }
+        catch (e) {
+            client.log(client.intlGet(null, 'warningCap'),
+                `Could not set permission overwrites for channel ${target.id}: ${e}`, 'warning');
+        }
+    },
+
     getPermissionsReset: function (client, guild, permissionWrite = false) {
         const instance = client.getInstance(guild.id);
 
@@ -185,7 +192,7 @@ module.exports = {
         const category = DiscordTools.getCategoryById(guild.id, instance.channelId.category);
         if (category) {
             const perms = module.exports.getPermissionsReset(client, guild);
-            await setPermissionOverwrites(client, category, perms);
+            await module.exports.setPermissionOverwrites(client, category, perms);
         }
 
         for (const [name, id] of Object.entries(instance.channelId)) {
@@ -202,7 +209,7 @@ module.exports = {
                 module.exports.getPermissionsLogChannel(client, guild) :
                 module.exports.getPermissionsReset(client, guild, writePerm);
 
-            await setPermissionOverwrites(client, channel, perms);
+            await module.exports.setPermissionOverwrites(client, channel, perms);
         }
     },
 }

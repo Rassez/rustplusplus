@@ -42,13 +42,7 @@ module.exports = async (client, guild) => {
         client.setInstance(guild.id, instance);
     }
 
-    try {
-        await category.permissionOverwrites.set(perms);
-    }
-    catch (e) {
-        client.log(client.intlGet(null, 'errorCap'),
-            `Could not set permission overwrites for category ${category.id}: ${e}`, 'error');
-    }
+    await PermissionHandler.setPermissionOverwrites(client, category, perms);
 
     return category;
 };

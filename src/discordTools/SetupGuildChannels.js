@@ -95,13 +95,7 @@ async function addTextChannel(name, idName, client, guild, parent, permissionWri
         }
     }
 
-    try {
-        await channel.permissionOverwrites.set(perms);
-    }
-    catch (e) {
-        client.log(client.intlGet(null, 'errorCap'),
-            `Could not set permission overwrites for channel ${channel.id}: ${e}`, 'error');
-    }
+    await PermissionHandler.setPermissionOverwrites(client, channel, perms);
 
     /* Currently, this halts the entire application... Too lazy to fix...
        It is possible to just remove the channels and let the bot recreate them with correct name language */

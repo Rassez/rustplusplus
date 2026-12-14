@@ -37,17 +37,11 @@ const InstanceUtils = require('../util/instanceUtils.js');
 const LogChannelRelay = require('../util/logChannelRelay.js');
 const PermissionHandler = require('../handlers/permissionHandler.js');
 
-/* Catches that must not abort a reset: the category may be missing or the bot may lack Manage Roles.
-   Log the failure instead of swallowing it. */
+/* The category may be missing, that must not abort a reset. */
 async function setCategoryPermissions(client, category, permissions) {
     if (!category) return;
 
-    try {
-        await category.permissionOverwrites.set(permissions);
-    }
-    catch (e) {
-        client.log(client.intlGet(null, 'warningCap'), e, 'warning');
-    }
+    await PermissionHandler.setPermissionOverwrites(client, category, permissions);
 }
 
 async function resetCategoryPermissions(client, guild, instance) {

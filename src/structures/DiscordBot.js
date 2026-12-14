@@ -294,15 +294,15 @@ class DiscordBot extends Discord.Client {
         await RegisterSlashCommands(this, guild);
 
         let category = await SetupGuildCategory(this, guild);
+        if (!category) {
+            this.log(this.intlGet(null, 'errorCap'), `Skipping setup of guild ${guild.id}: could not create the ` +
+                `rustplusplus category, check the permissions of the bot and restart.`, 'error');
+            return;
+        }
         await SetupGuildChannels(this, guild, category);
         if (firstTime) {
             const perms = PermissionHandler.getPermissionsRemoved(this, guild);
-            try {
-                await category.permissionOverwrites.set(perms);
-            }
-            catch (e) {
-                this.log(this.intlGet(null, 'warningCap'), e, 'warning');
-            }
+            await PermissionHandler.setPermissionOverwrites(this, category, perms);
         }
         else {
             await PermissionHandler.resetPermissionsAllChannels(this, guild);

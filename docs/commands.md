@@ -79,7 +79,7 @@ Subcommand | Options | Description | Required
 
 > **Blacklist a user from using the bot.** Administrator only. `add` and `remove` take a Discord user, a Steam ID or both; at least one of the two is required.
 >
-> - A blacklisted **Discord user** loses the view and write access to the rustplusplus channels and cannot run slash commands, buttons, select menus or modals of the bot (administrators are exempt).
+> - A blacklisted **Discord user** loses the view and write access to the rustplusplus channels (existing channels only with `RPP_MANAGE_CHANNEL_PERMISSIONS=true`) and cannot run slash commands, buttons, select menus or modals of the bot (administrators are exempt).
 > - A blacklisted **Steam ID** is ignored in the in-game chat: its in-game commands get no answer while `/ingameaccess` is in `blacklist` mode (default). In `whitelist` mode the blacklist does not matter, only whitelisted Steam IDs are answered.
 
 Subcommand | Options | Description | Required
@@ -331,6 +331,8 @@ Subcommand | Options | Description | Required
 ## **/role**
 
 > **Set/Clear a specific role that will be able to see the rustplusplus category content.** Administrator only.
+
+Existing channels keep their permissions unless `RPP_MANAGE_CHANNEL_PERMISSIONS=true`. Without it, change who can see them in Discord, or run `/reset discord` to create the channels again with the new role.
 
 Subcommand | Options | Description | Required
 ---------- | ------- | ----------- | --------

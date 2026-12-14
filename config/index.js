@@ -136,6 +136,8 @@ module.exports = {
         username: process.env.RPP_DISCORD_USERNAME || 'rustplusplus',
         clientId: process.env.RPP_DISCORD_CLIENT_ID || '',
         token: process.env.RPP_DISCORD_TOKEN || '',
+        /* If false, channel permissions are only set when the bot creates a channel and never changed afterwards. */
+        manageChannelPermissions: envBool('RPP_MANAGE_CHANNEL_PERMISSIONS', false),
         needAdminPrivileges: envBool('RPP_NEED_ADMIN_PRIVILEGES', true), /* If true, only admins can delete (server, switch..), manage credentials and reset a channel */
     },
     steam: {

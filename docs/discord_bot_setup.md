@@ -43,7 +43,9 @@
 
 ![Setup Discord Bot scopes Image](images/bot_setup/scopes_bot_setup.png)
 
-12. Under `BOT PERMISSIONS` select `Administrator`. That is the simplest choice. Without it, the bot needs at least `Manage Channels` and `Manage Roles` (it creates its category and channels and sets their permission overwrites), `View Channels`, `Send Messages`, `Embed Links`, `Attach Files`, `Read Message History`, `Manage Messages` (it clears and rebuilds its channels), `Mention Everyone` (alarm escalation), `Change Nickname`, and `Connect` + `Speak` for the voice feature. A missing one shows up as `Missing Permissions` in the log.
+12. Under `BOT PERMISSIONS` select `Manage Channels` (the bot creates its category and channels), `View Channels`, `Send Messages`, `Embed Links`, `Attach Files`, `Read Message History`, `Manage Messages` (it clears and rebuilds its channels), `Mention Everyone` (alarm escalation), `Change Nickname`, and `Connect` + `Speak` for the voice feature. A missing one shows up as `Missing Permissions` in the log. `Administrator` is not needed.
+
+    By default the bot sets channel permissions only when it creates a channel and never changes them afterwards, so your own changes are kept. With `RPP_MANAGE_CHANNEL_PERMISSIONS=true` it also resets them on every start and after `/role` and `/blacklist`; it then needs `Manage Roles` too.
 
 ![Setup Discord Bot bot permissions Image](images/bot_setup/bot_permissions_bot_setup.png)
 
