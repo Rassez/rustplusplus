@@ -3,7 +3,6 @@
 ## Discord Text Channels
 
 * [**Information**](discord_text_channels.md#information-channel)
-* [**Servers**](discord_text_channels.md#servers-channel)
 * [**Settings**](discord_text_channels.md#settings-channel)
 * [**Commands**](discord_text_channels.md#commands-channel)
 * [**Teamchat**](discord_text_channels.md#teamchat-channel)
@@ -49,11 +48,11 @@ The information messages are only edited when their content changed (at the late
 > The `Monument Information` section can be enabled/disabled with the `Should monument information be displayed in the information channel?` setting in the [Settings Channel](discord_text_channels.md#settings-channel).
 
 
-## Servers Channel
+### Servers
 
-> The Server Channel lists all the paired Rust Servers. Given that you have setup your Credentials properly, once you pair a Rust Server In-Game via `ESC -> Rust+ -> Pair With Server`, it should automatically appear in the `servers` channel. From there you can decide which server you want the bot to connect to by clicking the `CONNECT` button for that server.
+> The Information Channel also lists all the paired Rust Servers, one message per server. Given that you have setup your Credentials properly, once you pair a Rust Server In-Game via `ESC -> Rust+ -> Pair With Server`, it should automatically appear in the `information` channel. From there you can decide which server you want the bot to connect to by clicking the `CONNECT` button for that server.
 
-The server embed displays a bunch of information. The title of the embed is the name of the server. The Battlemetrics Id is also displayed as well as if the server is streamer mode or not. The Description of the embed is basically the description of the Rust Server. Here you can also find the connect information that could be found in `information` channel. You can also see who is the hoster of the bot for the server.
+The server embed displays a bunch of information. The title of the embed is the name of the server. The Battlemetrics Id is also displayed as well as if the server is streamer mode or not. The Description of the embed is basically the description of the Rust Server. Here you can also find the connect information that could be found in the `Server Information` section. You can also see who is the hoster of the bot for the server.
 <br>
 
 There are a few buttons for each server. The `CONNECT` button lets you start a connection to the server. Once connected you can disconnect by clicking the `DISCONNECT` button. By clicking the `WEBSITE` button, you will be re-directed to the Rust Servers website. By clicking the `BATTLEMETRICS` button, you will be re-directed to the Battlemetrics page for the Rust Server. By clicking the `EDIT` button, you can change the `Battlemetrics Id` for the server. By clicking the `CREATE GROUP` button, you create a Smart Switch Group that can be used to manage several Smart Switches at once. The Smart Switch Group will appear in the `switchgroups` Text-Channel on Discord. To remove the Server, just click the trashcan button.

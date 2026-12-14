@@ -82,9 +82,6 @@ module.exports = {
                 .setName('information')
                 .setDescription(client.intlGet(guildId, 'commandsResetInformationDesc')))
             .addSubcommand(subcommand => subcommand
-                .setName('servers')
-                .setDescription(client.intlGet(guildId, 'commandsResetServersDesc')))
-            .addSubcommand(subcommand => subcommand
                 .setName('settings')
                 .setDescription(client.intlGet(guildId, 'commandsResetSettingsDesc')))
             .addSubcommand(subcommand => subcommand
@@ -174,22 +171,11 @@ module.exports = {
                     await DiscordMessages.sendUpdateMapInformationMessage(rustplus);
                 }
 
+                await SetupServerList.postServerMessages(client, guild.id);
+
                 client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'slashCommandValueChange', {
                     id: `${verifyId}`,
                     value: `information`
-                }));
-            } break;
-
-            case 'servers': {
-                await resetCategoryPermissions(client, guild, instance);
-
-                await SetupServerList.postServerMessages(client, guild.id);
-
-                await PermissionHandler.resetPermissionsAllChannels(client, guild);
-
-                client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'slashCommandValueChange', {
-                    id: `${verifyId}`,
-                    value: `servers`
                 }));
             } break;
 

@@ -44,7 +44,7 @@ The timer of `!sw on 60s` keeps running when the connection is rebuilt (token re
 
 ![Image of a Smart Switch Group](images/smart_devices/smart_switch_group.png)
 
-To create a Smart Switch Group, click the `CREATE GROUP` button located under appropriate server in the `servers` Text-Channel on Discord. This will create the Smart Switch Group embed above located in the `switchgroups` Text-Channel on Discord. The Group above is called `Turrets` and have the id `518`. The Custom Command for this group is `!t` and the Group have three Smart Switches connected to it.
+To create a Smart Switch Group, click the `CREATE GROUP` button located under appropriate server in the `information` Text-Channel on Discord. This will create the Smart Switch Group embed above located in the `switchgroups` Text-Channel on Discord. The Group above is called `Turrets` and have the id `518`. The Custom Command for this group is `!t` and the Group have three Smart Switches connected to it.
 
 The embed shows the **status** of the group at a glance - 🟢 all on, 🟡 `3/5 on`, 🔴 all off (of the switches that answer) - and, when set, the automation, the schedule, the alarm trigger and a running timer (`turns off in 9 minutes`).
 

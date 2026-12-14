@@ -171,7 +171,7 @@ async function finish(client, interaction, { steamId, token, servers, host }) {
 
         /*
             The devices get their Discord messages when the server connects. With a single server it is activated
-            right here, with several the user picks one in the servers channel.
+            right here, with several the user picks one in the information channel.
         */
         let activated = null;
 

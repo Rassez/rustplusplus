@@ -43,7 +43,6 @@ module.exports = (client, guild) => {
             channelId: {
                 category: null,
                 information: null,
-                servers: null,
                 settings: null,
                 commands: null,
                 teamchat: null,
@@ -103,7 +102,6 @@ module.exports = (client, guild) => {
             instance.channelId = {
                 category: null,
                 information: null,
-                servers: null,
                 settings: null,
                 commands: null,
                 teamchat: null,
@@ -118,7 +116,11 @@ module.exports = (client, guild) => {
         else {
             if (!instance.channelId.hasOwnProperty('category')) instance.channelId.category = null;
             if (!instance.channelId.hasOwnProperty('information')) instance.channelId.information = null;
-            if (!instance.channelId.hasOwnProperty('servers')) instance.channelId.servers = null;
+            if (instance.channelId.hasOwnProperty('servers')) {
+                /* Older version: the server messages were in a channel of their own, the startup posts them again. */
+                delete instance.channelId.servers;
+                for (const server of Object.values(instance.serverList || {})) server.messageId = null;
+            }
             if (!instance.channelId.hasOwnProperty('settings')) instance.channelId.settings = null;
             if (!instance.channelId.hasOwnProperty('commands')) instance.channelId.commands = null;
             if (!instance.channelId.hasOwnProperty('teamchat')) instance.channelId.teamchat = null;

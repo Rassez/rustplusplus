@@ -73,7 +73,7 @@ function fakeClient(instance, events, rustplus = undefined) {
 function fakeInstance(activeServer) {
     return {
         activeServer: activeServer,
-        channelId: { servers: 'servers', switches: 'switches', switchGroups: 'switchGroups', alarms: 'alarms' },
+        channelId: { information: 'information', switches: 'switches', switchGroups: 'switchGroups', alarms: 'alarms' },
         generalSettings: { smartSwitchNotifyInGameWhenChangedFromDiscord: false },
         serverList: {
             serverId: {

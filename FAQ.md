@@ -83,7 +83,7 @@ Facepunch's Rust+ API stopped sending these map markers. A request against a liv
 player markers - no vending machines (a server normally has dozens), no cargo ship, patrol helicopter, chinook or crates.
 Nothing can be built on data that does not arrive, so the notifications, the commands (`!cargo`, `!heli`, `!chinook`,
 `!small`, `!large`, `!vendor`, `!deepsea`, `!events`, `!market`, `/market`) and the event section were removed. An
-`events` or `trackers` channel of an older version is not used anymore and can be deleted.
+`events`, `trackers` or `servers` channel of an older version is not used anymore and can be deleted.
 
 
 <a name="rustplus-connection-problems"></a>

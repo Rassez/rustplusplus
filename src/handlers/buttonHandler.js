@@ -636,7 +636,7 @@ module.exports = async (client, interaction) => {
             await DiscordTools.deleteMessageById(guildId, instance.channelId.alarms, content.messageId);
         }
 
-        await DiscordTools.deleteMessageById(guildId, instance.channelId.servers, server.messageId);
+        await DiscordTools.deleteMessageById(guildId, instance.channelId.information, server.messageId);
 
         /*
             The account of the Rust+ app stays paired with the server, so it has to be remembered that the server was

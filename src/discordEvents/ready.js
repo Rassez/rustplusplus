@@ -285,7 +285,7 @@ module.exports = {
             }
 
             /*
-                A server that is adopted while the bot runs has no message in the servers channel, so it would not be
+                A server that is adopted while the bot runs has no message in the information channel, so it would not be
                 listed in Discord (and cannot be connected, the button lives on that message).
             */
 
@@ -301,7 +301,7 @@ module.exports = {
 
                     for (const serverId of posted) {
                         client.log(client.intlGet(null, 'infoCap'),
-                            `Server ${serverId} was adopted, its message was posted to the servers channel.`);
+                            `Server ${serverId} was adopted, its message was posted to the information channel.`);
                     }
                 }
                 catch (e) {

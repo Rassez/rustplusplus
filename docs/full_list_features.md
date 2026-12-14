@@ -95,7 +95,7 @@
 - `/deathmap` draws the deaths of the team on the map.
 
 ## Other
-- Connect through different Rust Servers seemingly through the `servers` Text-Channel in Discord.
+- Connect through different Rust Servers seemingly through the `information` Text-Channel in Discord.
 - Easily access rustplusplus settings via the Discord Text-Channel `settings` (including the alarm cooldown, raid mode, upkeep warning and time zone).
 - Run In-Game commands either from In-Game teamchat or from Discord Text-Channel `commands`.
 - Communicate with teammates from In-Game to Discord and vice versa.

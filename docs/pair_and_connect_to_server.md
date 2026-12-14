@@ -7,7 +7,7 @@
 
 ![Pair to server image](images/bot_setup/pairing_server.png)
 
-5. When you've paired the server it should appear in the Discord Text Channel `servers` - within seconds with push notifications, otherwise on the next read of the notification history (`RPP_RUSTPLUS_HISTORY_INTERVAL`).
+5. When you've paired the server it should appear in the Discord Text Channel `information` - within seconds with push notifications, otherwise on the next read of the notification history (`RPP_RUSTPLUS_HISTORY_INTERVAL`).
 
 ![server in servers image](images/channels/servers_channel.png)
 

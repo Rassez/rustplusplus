@@ -89,7 +89,7 @@ function fakeInstance(activeServer = null) {
     return {
         activeServer: activeServer,
         channelId: {
-            servers: 'servers', switches: 'switches', switchGroups: 'switchGroups', alarms: 'alarms',
+            information: 'information', switches: 'switches', switchGroups: 'switchGroups', alarms: 'alarms',
             storageMonitors: 'storageMonitors', teamchat: 'teamchat'
         },
         generalSettings: { smartSwitchNotifyInGameWhenChangedFromDiscord: false },

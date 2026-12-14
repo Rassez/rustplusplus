@@ -280,7 +280,6 @@ Subcommand | Options | Description | Required
 ---------- | ------- | ----------- | --------
 `discord` | &nbsp; | Reset discord channels. | &nbsp;
 `information` | &nbsp; | Reset information channel. | &nbsp;
-`servers` | &nbsp; | Reset servers channel. | &nbsp;
 `settings` | &nbsp; | Reset settings channel. | &nbsp;
 `switches` | &nbsp; | Reset switches and switch groups channels. | &nbsp;
 `alarms` | &nbsp; | Reset alarms channel. | &nbsp;

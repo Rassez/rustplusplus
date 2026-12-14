@@ -54,7 +54,7 @@
  * @property {boolean} firstTime
  * @property {string|null} role
  * @property {string|null} activeServer
- * @property {{category: (string|null), information: (string|null), servers: (string|null),
+ * @property {{category: (string|null), information: (string|null),
  *   settings: (string|null), commands: (string|null), teamchat: (string|null),
  *   switches: (string|null), switchGroups: (string|null), storageMonitors: (string|null),
  *   alarms: (string|null), activity: (string|null), log: (string|null)}} channelId

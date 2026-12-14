@@ -360,7 +360,6 @@ Test.describe('RemoveGuildChannels', () => {
         Assert.deepStrictEqual(Object.values(instance.informationMessageId), [null, null, null, null, null, null]);
         Assert.strictEqual(instance.channelId.category, null);
         Assert.strictEqual(instance.channelId.information, null);
-        Assert.strictEqual(instance.channelId.servers, null);
         Assert.strictEqual(instance.serverList.serverId.messageId, null);
     });
 });

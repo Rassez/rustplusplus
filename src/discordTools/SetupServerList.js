@@ -19,17 +19,16 @@
 */
 
 const DiscordMessages = require('./discordMessages.js');
-const DiscordTools = require('./discordTools.js');
 
 /*
     Posting the server messages of a guild.
 
     A server is adopted while the bot runs when it is paired in-game (see util/rustplusHistory.js). That path has no
-    Discord message of its own: the servers channel only listed what was posted at startup, on a login or on a connect,
+    Discord message of its own: the information channel only listed what was posted at startup, on a login or on a connect,
     so a server that was paired while the bot was running never appeared in the list. The startup and the pairing
     refresh both run postMissingServerMessages, so the list heals itself instead of waiting for a restart.
 
-    /reset (commands/reset.js) rebuilds the channel instead: postServerMessages empties it and posts every server again.
+    /reset (commands/reset.js) empties the information channel itself, then postServerMessages posts every server again.
     Both entry points live here, a caller must not call the module itself anymore.
 */
 
@@ -67,14 +66,11 @@ async function postMissingServerMessages(client, guildId) {
 }
 
 /*
-    Empties the servers channel and posts the message of every server, the result a reset of the channel needs. The
-    stored ids are dead after the channel was emptied, they are not used as a filter here: sendServerMessage fetches a
-    missing message, posts a new one and stores its id.
+    Posts the message of every server after the caller emptied the information channel. The stored ids are dead then,
+    they are not used as a filter here: sendServerMessage fetches a missing message, posts a new one and stores its id.
 */
 async function postServerMessages(client, guildId) {
     const instance = client.getInstance(guildId);
-
-    await DiscordTools.clearTextChannel(guildId, instance.channelId.servers, 100);
 
     let posted = 0;
 

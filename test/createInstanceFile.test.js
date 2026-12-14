@@ -162,7 +162,7 @@ Test.describe('createInstanceFile', () => {
             firstTime: false,
             activeServer: null,
             serverList: {},
-            channelId: { category: '1', information: '2', servers: '3' },
+            channelId: { category: '1', information: '2' },
         });
 
         const client = fakeClient();
@@ -170,5 +170,27 @@ Test.describe('createInstanceFile', () => {
 
         Assert.strictEqual(client.saved.channelId.log, null);
         Assert.strictEqual(client.saved.channelId.information, '2');
+    });
+
+    /* Only a message without an id is posted at startup, so the ids of the old servers channel have to go - once. */
+    Test.it('moves the server messages out of the old servers channel', () => {
+        writeInstance({
+            firstTime: false,
+            activeServer: null,
+            serverList: { [SERVER_ID]: { ...fakeServer(), messageId: 'old' } },
+            channelId: { category: '1', information: '2', servers: '3' },
+        });
+
+        const client = fakeClient();
+        CreateInstanceFile(client, { id: GUILD_ID });
+
+        Assert.strictEqual('servers' in client.saved.channelId, false);
+        Assert.strictEqual(client.saved.serverList[SERVER_ID].messageId, null);
+
+        client.saved.serverList[SERVER_ID].messageId = 'new';
+        writeInstance(client.saved);
+        CreateInstanceFile(client, { id: GUILD_ID });
+
+        Assert.strictEqual(client.saved.serverList[SERVER_ID].messageId, 'new');
     });
 });

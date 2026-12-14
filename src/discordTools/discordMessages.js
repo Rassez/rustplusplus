@@ -177,7 +177,7 @@ module.exports = {
         }
 
         const message = await module.exports.sendMessage(guildId, content, server.messageId,
-            instance.channelId.servers, interaction);
+            instance.channelId.information, interaction);
 
         if (!interaction && message) {
             instance.serverList[serverId].messageId = message.id;
